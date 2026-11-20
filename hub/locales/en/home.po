@@ -130,6 +130,9 @@ msgstr "standalone hub :{0}"
 msgid "abierto"
 msgstr "open"
 
+msgid "Sin proyecto"
+msgstr "No project"
+
 msgid "Fecha objetivo del hito"
 msgstr "Milestone target date"
 
@@ -232,6 +235,15 @@ msgstr "Stop the standalone hub of {0}"
 msgid "■ Apagar hub suelto"
 msgstr "■ Stop standalone hub"
 
+msgid "Asociar un proyecto al tablero {0}"
+msgstr "Link a project to the board {0}"
+
+msgid "Enlaza el compass/ de una carpeta de proyecto a este tablero"
+msgstr "Links a project folder's compass/ to this board"
+
+msgid "Asociar proyecto…"
+msgstr "Link a project…"
+
 msgid "Abrir tablero"
 msgstr "Open board"
 
@@ -315,9 +327,6 @@ msgstr "Board"
 
 msgid "Lo usa {0}"
 msgstr "Used by {0}"
-
-msgid "Sin proyecto"
-msgstr "No project"
 
 msgid "Elegí un tablero"
 msgstr "Choose a board"

@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Boards without a project: every board in the boards folder now shows up in Home, whether or not a project links it, and opens and works like any project (hub, web, CLI, MCP). You can give it a project from its card in Home ("Link a project…"), from a notice at the top of the board's web page, with `scompass board project <folder>`, or from the Godot dock (which links its project to a board, as before). `scompass update --all` also covers these boards.
+- The CLI and the MCP work on a board directly: run `scompass` inside a board's folder, pass that folder as `--dir` (or as the MCP's `dir`), or name it with `--board <name>`.
+
+### Fixed
+
+- Outside a project with `compass/`, `scompass` answered as if there were an empty board ("missing config.json", "No tasks.") and exited with 0. Now it exits with 1 and lists the boards you can pick with `--board`.
+
 ### Changed
 
 - The installers are no longer release files: you run them from the repository with one command (`curl -fsSL https://raw.githubusercontent.com/dannroda/scope-compass/main/tools/install.sh | sh` on Linux, `irm https://raw.githubusercontent.com/dannroda/scope-compass/main/tools/install.ps1 | iex` in PowerShell on Windows), and they download the newest release, check it against `SHA256SUMS` and install it. Set `SCOMPASS_CHANNEL=beta` to install from the beta channel. You only need them the first time: after that, `scompass upgrade` (or Home's notice) keeps the binary up to date. Each release's notes have the commands.

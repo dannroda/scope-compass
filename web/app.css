@@ -177,6 +177,16 @@ main.board { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); ga
 .warnings p { margin: 0 0 8px; color: var(--muted); font-size: 14px; }
 .warnings ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
 
+/* Tablero sin proyecto (m32-17): un aviso con el formulario para asociarle uno. */
+.unlinked { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; font-size: 14px; }
+.unlinked p { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.unlinked p .muted { color: var(--muted); overflow-wrap: anywhere; }
+.unlinked-form { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+.unlinked-form .row { display: flex; flex-wrap: wrap; gap: 6px; }
+.unlinked-form input { flex: 1 1 240px; min-width: 0; }
+.unlinked-form .hint { font-size: 13px; color: var(--muted); }
+.unlinked-form .err { color: var(--danger); }
+
 /* --- Documentos y referencias (M6) --- */
 nav.views { display: flex; gap: 20px; }
 /* Las vistas van en el encabezado, al lado del título (13.2); la línea de abajo es la del encabezado. */

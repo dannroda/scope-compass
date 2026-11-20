@@ -96,6 +96,9 @@
     file: (path) => call('GET', '/api/files/file?path=' + encodeURIComponent(path)),
     fileDiff: (path) => call('GET', '/api/files/diff?path=' + encodeURIComponent(path)),
     home: () => call('GET', '/api/home'),
+    board: () => call('GET', '/api/board'),
+    boardProject: (path) => call('POST', '/api/board/project', { path }),
+    pickFolder: (start) => call('POST', '/api/board/pick-folder', { start }),
     listCreate: (title) => call('POST', '/api/lists', { title }),
     listPatch: (id, patch, etag) => call('PATCH', '/api/lists/' + encodeURIComponent(id), patch, etag),
     listDelete: (id, etag) => call('DELETE', '/api/lists/' + encodeURIComponent(id), undefined, etag),
@@ -2773,6 +2776,52 @@
     sel.hidden = false;
     sel.onchange = () => { location.href = sel.value; };
   }
+  // Un tablero sin proyecto (m32-17): un aviso con "Asociar proyecto…", que enlaza el compass/ de una carpeta de
+  // proyecto a este tablero (como scompass board project). Desde el teléfono el hub dice 403 y queda el aviso solo.
+  const U = { info: null, open: false, err: '', busy: false };
+  async function checkBoard() {
+    U.info = await api.board().catch(() => null);
+    renderUnlinked();
+  }
+  function renderUnlinked() {
+    const box = document.getElementById('unlinked');
+    box.hidden = !U.info?.unlinked;
+    if (box.hidden) return;
+    const typed = document.getElementById('unlinked-path')?.value ?? '';
+    const submit = async (e) => {
+      e.preventDefault();
+      const path = document.getElementById('unlinked-path').value.trim();
+      U.busy = true; U.err = ''; renderUnlinked();
+      try {
+        const r = await api.boardProject(path);
+        U.open = false;
+        toast(T('Proyecto asociado: ') + r.path + ' → ' + r.target);
+        // Dentro del Inicio, el tablero pasa a estar bajo el proyecto: se vuelve al Inicio para abrirlo desde ahí.
+        if (IN_HOME) { location.href = '/'; return; }
+        U.info = { ...U.info, unlinked: false };
+      } catch (err) { U.err = err.message; }
+      U.busy = false; renderUnlinked();
+    };
+    const pick = async () => {
+      const input = document.getElementById('unlinked-path');
+      try { const r = await api.pickFolder(input.value.trim()); if (r.path) input.value = r.path; }
+      catch (err) { U.err = err.message; renderUnlinked(); }
+    };
+    box.replaceChildren(
+      h('p', null, h('b', null, T('Tablero sin proyecto')), h('span', { class: 'muted', title: U.info.board }, U.info.board),
+        U.open ? null : h('button', { type: 'button', class: 'btn small', onclick: () => { U.open = true; U.err = ''; renderUnlinked(); document.getElementById('unlinked-path')?.focus(); } }, T('Asociar proyecto…'))),
+      U.open ? h('form', { class: 'unlinked-form', onsubmit: submit },
+        h('label', { for: 'unlinked-path' }, T('Carpeta del proyecto (ruta absoluta, sin compass/ adentro)')),
+        h('div', { class: 'row' },
+          h('input', { type: 'text', id: 'unlinked-path', required: true, value: typed, placeholder: T('/home/…/mi-proyecto'), autocomplete: 'off', spellcheck: 'false' }),
+          h('button', { type: 'button', class: 'btn small', onclick: pick }, T('Elegir carpeta…')),
+          h('button', { type: 'submit', class: 'btn small primary', disabled: U.busy }, T('Asociar')),
+          h('button', { type: 'button', class: 'btn small ghost', onclick: () => { U.open = false; U.err = ''; renderUnlinked(); } }, T('Cancelar'))),
+        h('p', { class: 'hint muted' }, T('compass/ queda en esa carpeta como enlace a este tablero y fuera de su git, como con scompass board link.')),
+        U.err ? h('p', { class: 'err', role: 'alert' }, U.err) : null) : null);
+  }
+  checkBoard();
+
   if (IN_HOME) homeBar();
   else {
     checkHome();

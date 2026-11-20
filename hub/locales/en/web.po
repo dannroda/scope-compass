@@ -1534,6 +1534,30 @@ msgstr " · Scope Compass"
 msgid "{0} · tocá para volver al tablero"
 msgstr "{0} · tap to go back to the board"
 
+msgid "Proyecto asociado: "
+msgstr "Project linked: "
+
+msgid "Tablero sin proyecto"
+msgstr "Board without a project"
+
+msgid "Asociar proyecto…"
+msgstr "Link a project…"
+
+msgid "Carpeta del proyecto (ruta absoluta, sin compass/ adentro)"
+msgstr "Project folder (absolute path, without compass/ inside)"
+
+msgid "/home/…/mi-proyecto"
+msgstr "/home/…/my-project"
+
+msgid "Elegir carpeta…"
+msgstr "Choose folder…"
+
+msgid "Asociar"
+msgstr "Link"
+
+msgid "compass/ queda en esa carpeta como enlace a este tablero y fuera de su git, como con scompass board link."
+msgstr "compass/ is left in that folder as a link to this board and outside its git, as with scompass board link."
+
 msgid "Preguntá o pedí algo sobre el tablero"
 msgstr "Ask or request something about the board"
 

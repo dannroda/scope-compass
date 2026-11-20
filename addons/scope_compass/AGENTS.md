@@ -244,7 +244,11 @@ scompass board move [<nombre>]   # saca un tablero de los de antes a boards/<nom
 scompass board list               # los tableros de boards/ y qué proyectos los usan
 scompass board link <nombre>     # enlaza un tablero que ya existe (de otro proyecto, o el clonado en otro equipo en boards/<nombre>)
 scompass board link <nombre> --replace  # cambia el tablero que tiene el proyecto por ese (uno local sale del repo del proyecto; no con algo sin commitear)
+scompass --board <nombre> list   # cualquier comando sobre un tablero de boards/, tenga proyecto o no (o --dir <carpeta del tablero>, o correrlo dentro de ella)
+scompass --board <nombre> board project <carpeta>  # le asocia un proyecto a un tablero sin proyecto
 ```
+
+Un tablero no necesita proyecto: los de `boards/` que ningún proyecto enlaza aparecen en el Inicio y se usan igual (desde una raíz interna, `<datos>/.unlinked/<tablero>`, que arma scompass; no la toques). En el MCP, `dir` también acepta la carpeta de un tablero. Sin tablero, los comandos salen con 1 y listan los tableros que hay.
 
 `board move` pasa el export markdown a `compass/tareas.md` (adentro del tablero) y deja lo que no estaba commiteado sin commitear en el tablero; la baja de `compass/` en el proyecto queda en su índice para commitear. Con el repo de todos los tableros, el historial entra en un commit (el único que hace la app); con un repo por tablero, no commitea nada. No lo corras con un hub o el Inicio sirviendo el proyecto.
 

@@ -41,7 +41,8 @@ export function updateAllCompasses(projects, { check = false } = {}) {
     const compass = join(p.path, 'compass');
     if (!existsSync(join(compass, 'config.json'))) continue;
     const files = check ? outdatedFiles(compass) : updateCompass(compass);
-    if (files.length) out.push({ path: p.path, name: p.name, files: files.map((f) => 'compass/' + f) });
+    // Un tablero sin proyecto (m32-17) se muestra por su carpeta, no por su raíz interna.
+    if (files.length) out.push({ path: p.board?.path ?? p.path, name: p.name, files: files.map((f) => 'compass/' + f) });
   }
   return out;
 }

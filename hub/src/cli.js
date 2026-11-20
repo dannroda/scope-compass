@@ -1,7 +1,7 @@
 // CLI `scompass` (spec §6). run() no toca process: recibe argv y dónde escribir, y devuelve el código de salida.
 // Sin hub escribe directo en compass/ con el store json-files (misma validación y escritura atómica).
 import { spawn } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
 import { networkInterfaces } from 'node:os';
 import { copyFile, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { compileForbidden, describeMatch, findForbidden, matchText } from './forbidden.js';
@@ -29,7 +29,7 @@ import { boardStatus, docDiff, docLog, docsStatus, repoFiles } from './git.js';
 import { imageFile, repoFile } from './files-api.js';
 import { dropImage, IMAGE_EXT, importImage, insideProject, isImagePath } from './images.js';
 import { taskHistory } from './history.js';
-import { boardInfo, boardsDir, linkBoard, listBoards, moveBoard, newBoard, replaceBoard } from './board.js';
+import { boardInfo, boardOfUnlinked, boardsDir, isBoardDir, linkBoard, listBoards, moveBoard, newBoard, projectForBoard, replaceBoard } from './board.js';
 import { promoteDecision } from './promote.js';
 import { listDevices, removeDevice } from './devices.js';
 import { forgetProject, isTempPath, loadProjects, projectsFile, projectsStatus, pruneTempProjects, recordProject, ProjectsError } from './projects.js';
@@ -97,6 +97,9 @@ const USAGE = T`Uso: scompass [--dir <proyecto>] <comando>
                                             suelto o uno clonado en otro equipo); --replace cambia el que tiene: un
                                             enlace se cambia y uno local sale del repo del proyecto (queda en su
                                             historial; se niega con algo sin commitear)
+  board project <carpeta>                   del lado del tablero: enlaza el compass/ de esa carpeta de proyecto a
+                                            este tablero (uno sin proyecto, con --board o desde su carpeta) y la anota
+                                            en el Inicio
   home add [<carpeta>]                      anota un proyecto sin levantar su hub (por defecto, el de --dir)
   home rm [<carpeta>]                       lo quita del registro (no toca sus datos)
   list [--milestone m00] [--status doing,review] [filtros]
@@ -199,7 +202,9 @@ const USAGE = T`Uso: scompass [--dir <proyecto>] <comando>
 
   --json      salida JSON en lecturas y escrituras
   --etag <e>  en escrituras: falla con conflicto si el documento cambió (none: si ya existe)
-  --dir <p>   raíz del proyecto (por defecto: la carpeta con compass/ más cercana hacia arriba)
+  --dir <p>   raíz del proyecto (por defecto: la carpeta con compass/ más cercana hacia arriba) o la carpeta
+              de un tablero
+  --board <n> el tablero <n> de la carpeta de tableros, tenga proyecto o no (en init: el nombre del nuevo)
   --direct    escribir directo en compass/ aunque haya un hub corriendo
 
 Si hay un hub de este proyecto en el puerto de config.json, las lecturas y escrituras pasan por su API.`;
@@ -230,14 +235,45 @@ const OPTIONS = {
   help: { type: 'boolean', short: 'h' }
 };
 
-// La carpeta del proyecto: --dir, o la primera hacia arriba que tenga compass/config.json.
-export function findProject(cwd, dir) {
-  if (dir) return resolve(cwd, dir);
+// La carpeta del proyecto: --dir, o la primera hacia arriba que tenga compass/config.json. Un tablero también vale
+// (m32-18): --dir a su carpeta, correr dentro de ella o --board <nombre> (uno de la carpeta de tableros) operan sobre
+// el proyecto del Inicio que lo enlaza o, si no tiene, sobre su raíz interna (board.js), como un tablero sin proyecto.
+export function findProject(cwd, dir, board) {
+  const known = () => { try { return loadProjects().map((p) => p.path); } catch { return []; } };
+  if (board !== undefined) {
+    const b = join(boardsDir(), board);
+    if (!board || /[\\/]/.test(board) || !isBoardDir(b)) throw new StoreError('not_found', T`no hay un tablero ${board} en ${boardsDir()}`);
+    return projectForBoard(b, known());
+  }
+  if (dir) {
+    const d = resolve(cwd, dir);
+    return !existsSync(join(d, 'compass', 'config.json')) && isBoardDir(d) ? projectForBoard(d, known()) : d;
+  }
   for (let d = resolve(cwd); ; d = dirname(d)) {
     if (existsSync(join(d, 'compass', 'config.json'))) return d;
+    if (dirname(d) === d) break;
+  }
+  for (let d = resolve(cwd); ; d = dirname(d)) {
+    if (isBoardDir(d)) return projectForBoard(d, known());
     if (dirname(d) === d) return resolve(cwd);
   }
 }
+
+// Sin tablero en dir: dónde se buscó y los tableros que hay, para elegir uno con --board o --dir.
+function noBoardMessage(dir) {
+  let boards = [];
+  try { boards = listBoards(loadProjects().map((p) => p.path)); } catch { /* sin registro */ }
+  const lines = [T`no hay un tablero en ${dir} ni en las carpetas de arriba (se busca compass/config.json, o la carpeta de un tablero)`];
+  if (boards.length) {
+    lines.push(T`Tableros en ${boardsDir()} (usá --board <nombre>):`);
+    for (const b of boards) lines.push(`  ${b.name.padEnd(20)} ${b.project ?? ''}${b.used_by.length ? '' : T(' · sin proyecto')}`);
+  } else lines.push(T('Creá uno con scompass init.'));
+  return lines.join('\n');
+}
+
+// Los comandos que no operan sobre un tablero: los demás, sin tablero, salen con un error (m32-18) y no como si
+// hubiera uno vacío.
+const NO_BOARD = ['init', 'home', 'hubs', 'lang', 'devices', 'upgrade', 'mcp', 'board', 'import', 'help'];
 
 
 // signal: corta `serve` (los tests lo usan); sin él, serve termina con SIGINT o SIGTERM.
@@ -270,7 +306,16 @@ export async function run(argv, { cwd = process.cwd(), out = process.stdout, err
     return r.code;
   }
 
-  const project = findProject(cwd, o.dir);
+  let project;
+  try {
+    // En init, --board es el nombre del tablero nuevo, no uno que ya existe.
+    project = findProject(cwd, o.dir, cmd === 'init' ? undefined : o.board);
+  } catch (e) {
+    if (!(e instanceof StoreError)) throw e;
+    if (o.json) err.write(JSON.stringify({ error: { code: e.code, message: e.message } }) + '\n');
+    else warn(T`error [${e.code}]: ${e.message}`);
+    return 1;
+  }
   const compass = join(project, 'compass');
   const validators = loadValidators();
   let store = createJsonFilesStore(compass, { validators, ...(now && { now }) });
@@ -878,7 +923,13 @@ export async function run(argv, { cwd = process.cwd(), out = process.stdout, err
       const KIND = { local: T('en el proyecto (compass/, en su repo)'), linked: T('enlazado a un tablero con su propio git'), repo: T('con su propio git dentro del proyecto (submódulo)'), none: T('no hay tablero') };
       if (sub === undefined) {
         const info = await boardInfo(project);
-        if (o.json) return done({ ...info, boards: boardsDir() });
+        const unlinked = boardOfUnlinked(project);
+        if (o.json) return done({ ...info, boards: boardsDir(), unlinked: !!unlinked });
+        if (unlinked) {
+          print(T`Tablero sin proyecto: ${unlinked}`);
+          print(T`Para asociarle un proyecto: scompass --dir ${unlinked} board project <carpeta del proyecto>, o desde el Inicio`);
+          return 0;
+        }
         print(T`Tablero: ${info.shared ? T('enlazado, en el repo de todos los tableros') : KIND[info.kind]}`);
         if (info.kind !== 'none') print(`  ${info.path}${info.target !== info.path ? ` → ${info.target}` : ''}`);
         if (info.kind === 'linked' || info.kind === 'repo') print(info.repo === false ? T('  sin repo de git') : T`  ${info.shared ? T`repo ${info.repoDir} · ` : ''}rama ${info.branch ?? T('(HEAD suelto)')} · origin ${info.remote ?? T`(ninguno: git -C ${info.repoDir} remote add origin <url>)`}`);
@@ -916,7 +967,17 @@ export async function run(argv, { cwd = process.cwd(), out = process.stdout, err
         if (r.untracked) lines.push(T`El tablero de antes salió del repo del proyecto${r.exportRemoved ? T`, con ${r.exportRemoved}` : ''}: queda en su historial. Commiteá la baja con \`git commit\` y sin \`-- compass\` (con la ruta, git lee los archivos a través del enlace y los vuelve a agregar).`);
         return done(r, lines.join('\n'));
       }
-      throw new UsageError(T`subcomando desconocido: board ${sub} (list, move, link)`);
+      if (sub === 'project') {
+        // Del lado del tablero (m32-17): enlaza la carpeta de un proyecto a este tablero y la anota en el Inicio.
+        const info = await boardInfo(project);
+        if (info.kind === 'none') throw new StoreError('not_found', noBoardMessage(project));
+        const dir = resolve(cwd, need(arg, T('la carpeta del proyecto')));
+        if (!existsSync(dir) || !statSync(dir).isDirectory()) throw new StoreError('not_found', T`no existe la carpeta ${dir}`);
+        const r = await linkBoard(dir, info.target);
+        const { entry } = await recordProject(dir);
+        return done({ ...r, project: entry }, T`${join(dir, 'compass')} → ${r.target}${r.exclude ? T` (excluido en ${r.exclude})` : ''}\nAnotado en el Inicio.`);
+      }
+      throw new UsageError(T`subcomando desconocido: board ${sub} (list, move, link, project)`);
     },
 
     // Registro de proyectos conocidos (D23); sin subcomando, el Inicio (D24).
@@ -1735,6 +1796,7 @@ export async function run(argv, { cwd = process.cwd(), out = process.stdout, err
     return 2;
   }
   try {
+    if (!NO_BOARD.includes(cmd) && !(cmd === 'update' && o.all) && !existsSync(join(compass, 'config.json'))) throw new StoreError('not_found', noBoardMessage(project));
     return await commands[cmd]();
   } catch (e) {
     if (e instanceof UsageError) { warn(`${e.message}\n\n${USAGE}`); return 2; }

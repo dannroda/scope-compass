@@ -70,6 +70,11 @@ export function registerServed({ port, project, base, key, pid = process.pid }) 
   return entry;
 }
 
+/** Quita la entrada de un proyecto servido por este proceso (key, la de registerServed). */
+export function unregisterServedKey(key, pid = process.pid) {
+  rmSync(join(registryDir(), `${pid}-${key}.json`), { force: true });
+}
+
 /** Quita todas las entradas de proyectos servidos por este proceso. */
 export function unregisterServed(pid = process.pid) {
   let names = [];

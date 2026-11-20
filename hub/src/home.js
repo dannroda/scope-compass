@@ -27,7 +27,7 @@
 // directo a compass/ con etag, como la CLI, y regeneran el export markdown.
 import { execFile, spawn } from 'node:child_process';
 import { EventEmitter } from 'node:events';
-import { existsSync, realpathSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import { mkdir, readFile, rm } from 'node:fs/promises';
 import { isAbsolute, join, resolve, sep } from 'node:path';
 import Fastify from 'fastify';
@@ -48,7 +48,7 @@ import { isLoopback } from './chat-api.js';
 import { createDevices, deviceCookie, DeviceError } from './devices.js';
 import { outdatedFiles, updateAllCompasses, updateCompass } from './update.js';
 import { boardStatus, repoWorktree } from './git.js';
-import { boardsDir, linkBoard, listBoards } from './board.js';
+import { boardsDir, isUnlinkedRoot, linkBoard, listBoards, unlinkedDir } from './board.js';
 import { listTemplates, loadTemplate } from './templates.js';
 import { STATUSES } from './views.js';
 import { IS_BINARY, selfCommand } from './self.js';
@@ -138,7 +138,9 @@ export function createHomeServer({ validators, now = () => new Date(), pollMs = 
   async function projectView(p) {
     const key = serving.keyOf(p.path);
     // url: el tablero dentro del Inicio; served: quién lo sirve ahora ('home', 'hub' o null si nadie lo pidió todavía).
+    // unlinked y board (m32-17): un tablero sin proyecto, servido desde su raíz interna (path); la página muestra el tablero.
     const base = { path: p.path, name: p.name, found: p.found, hubs: p.hubs, added_at: p.added_at, last_seen: p.last_seen,
+      ...(p.unlinked && { unlinked: true, board: p.board }),
       ...(key && { key, url: `/p/${encodeURIComponent(key)}/`, served: serving.served(p.path) }) };
     if (!p.found) return base;
     const all = await loadCompass(compassOf(p.path), validators);
@@ -310,8 +312,11 @@ export function createHomeServer({ validators, now = () => new Date(), pollMs = 
     if (!path || !isAbsolute(path)) throw new StoreError('invalid_argument', T('la carpeta del proyecto tiene que ser una ruta absoluta'));
     if (!board) throw new StoreError('invalid_argument', T('falta el tablero'));
     if (!existsSync(path) || !statSync(path).isDirectory()) throw new StoreError('not_found', T`no existe la carpeta ${path}`);
+    // El tablero pudo estar sin proyecto (m32-17): su raíz interna deja de servirse y de tener hub.
+    const before = projectsStatus().find((p) => p.unlinked && (p.board.name === board || p.board.path === board));
     const r = await linkBoard(path, board);
     const { entry } = await recordProject(path);
+    if (before) await dropUnlinked(before.path);
     emit({ type: 'projects' });
     return reply.code(201).send({ ...r, project: entry });
   });
@@ -439,6 +444,14 @@ export function createHomeServer({ validators, now = () => new Date(), pollMs = 
     return { stopped: running.map((h) => ({ pid: h.pid, port: h.port })) };
   }
 
+  // Un tablero que recibió proyecto (m32-17): su raíz interna deja de servirse acá y sus hubs hijos se cierran; la
+  // carpeta la borra projectsStatus cuando ya nadie la usa. Un hub de otro (el dock) sigue hasta que lo cierren.
+  async function dropUnlinked(path) {
+    await serving.drop(path);
+    for (const h of standaloneOf(path)) children.get(h.pid)?.stdin.end();
+    poll();
+  }
+
   app.post('/api/projects/start', async (req, reply) => {
     const r = await startHub(req.body?.path);
     return reply.code(r.already ? 200 : 201).send(r);
@@ -461,8 +474,19 @@ export function createHomeServer({ validators, now = () => new Date(), pollMs = 
   let lastHubs = '';
   let lastMtime = null;
   const mtime = () => { try { return statSync(projectsFile()).mtimeMs; } catch { return null; } };
+  let polls = 0;
   function poll() {
-    const paths = new Set(loadProjectsSafe().map((p) => p.path));
+    // Las raíces internas de los tableros sin proyecto (m32-17) también tienen hubs que mirar.
+    const paths = new Set([...loadProjectsSafe().map((p) => p.path), ...unlinkedRoots()]);
+    // Cada tanto (10 s con el intervalo de siempre): un tablero que recibió proyecto por otro lado (el dock, la CLI)
+    // deja de servirse desde su raíz interna.
+    if (++polls % 20 === 0) {
+      const served = serving.servedPaths().filter(isUnlinkedRoot);
+      if (served.length) {
+        const listed = new Set(projectsStatus().map((p) => p.path));
+        for (const path of served) if (!listed.has(path)) dropUnlinked(path).catch(() => {});
+      }
+    }
     const live = listHubs().filter((h) => h.kind !== 'home' && h.pid !== process.pid && paths.has(h.project));
     const key = live.map((h) => `${h.pid}:${h.port}`).sort().join(',');
     for (const [pid, s] of subs) if (!live.some((h) => String(h.pid) === pid)) { s.ws.close(); subs.delete(pid); }
@@ -483,6 +507,11 @@ export function createHomeServer({ validators, now = () => new Date(), pollMs = 
     if (m !== lastMtime) { if (lastMtime !== null || m !== null) emit({ type: 'projects' }); lastMtime = m; }
   }
   const loadProjectsSafe = () => { try { return loadProjects(); } catch { return []; } };
+  const unlinkedRoots = () => {
+    let names = [];
+    try { names = readdirSync(unlinkedDir()); } catch { return []; }
+    return names.flatMap((n) => { try { return [realpathSync.native(join(unlinkedDir(), n))]; } catch { return []; } });
+  };
   let timer = null;
   app.addHook('onReady', async () => { lastMtime = mtime(); poll(); timer = setInterval(poll, pollMs); });
   app.addHook('onClose', async () => { clearInterval(timer); for (const s of subs.values()) s.ws.close(); subs.clear(); });

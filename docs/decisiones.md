@@ -692,3 +692,14 @@ Se desarrolla en Linux y para Linux, pero Scope Compass tiene que funcionar en W
 - **Descartado:**
   - Dejarlos también en la release: dos lugares para lo mismo, y uno queda viejo.
   - Fijar el script a un tag (`…/v0.1.1/tools/install.ps1`): el comando cambiaría en cada release, y un arreglo del instalador no llegaría a las anteriores.
+
+## D64 · Un tablero no necesita proyecto: se sirve desde una raíz interna
+**2026-11-20 · vigente** · spec §36.1 · amplía D46
+
+- **Qué:** scompass carga todos los tableros de la carpeta de tableros, tengan o no un proyecto que los enlace. Uno sin proyecto aparece en el Inicio, se abre, levanta su hub y se usa desde la CLI y el MCP. Un proyecto se le asocia desde la UI (su tarjeta del Inicio, el aviso de su página, el dock) o con `scompass board project`, y es opcional.
+- **Por qué (Dann, 2026-11-20):** el tablero de fusebox, con su git y sus tareas, no aparecía en el Inicio porque ninguna carpeta lo enlazaba. Para abrirlo había que inventar una carpeta, enlazarla con `board link` y anotarla con `home add`, «un rodeo sin sentido». Lo planteó como requisito: el comportamiento por defecto es cargar todos los tableros. Además, `scompass` fuera de un proyecto respondía como si hubiera un tablero vacío y no encontraba los tableros.
+- **Cómo:** todo el código (hub, CLI, MCP, addon, las rutas `compass/images/…` y `compass/tareas.md` guardadas en el tablero) trabaja sobre `<proyecto>/compass`. Un tablero sin proyecto se sirve desde `<datos>/.unlinked/<tablero>/`, cuyo `compass/` es un enlace al tablero: es el caso «enlazado» que ya andaba entero. La arma y la borra scompass, no se anota en `projects.json`, y la UI muestra el tablero y no esa carpeta. La CLI reconoce la carpeta de un tablero (`--dir`, correr adentro) y `--board <nombre>`.
+- **Descartado:**
+  - Que `projectDir` pueda ser el tablero mismo, con un `compassDir()` y un mapeo de las rutas `compass/…` en capturas, export, Archivos, documentos y git: toca casi todo el hub y el addon (unos 190 usos), con riesgo para el caso normal.
+  - Un enlace `compass → .` dentro del tablero: ensucia el repo de tableros y hace rutas recursivas.
+  - Mover los tableros a `~/.config/scope-compass`: lo pidió y lo retiró el mismo día; siguen en la carpeta de datos (D46).

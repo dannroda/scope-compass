@@ -244,7 +244,11 @@ scompass board move [<name>]     # moves an older board to boards/<name> with it
 scompass board list              # the boards in boards/ and which projects use them
 scompass board link <name>       # links a board that already exists (another project's, or one cloned on another computer into boards/<name>)
 scompass board link <name> --replace  # changes the project's board for that one (a local one leaves the project's repo; not with anything uncommitted)
+scompass --board <name> list     # any command on a board in boards/, with or without a project (or --dir <board folder>, or run it inside that folder)
+scompass --board <name> board project <folder>  # gives a project to a board without one
 ```
+
+A board doesn't need a project: the ones in `boards/` that no project links show up in Home and work the same (from an internal root, `<data>/.unlinked/<board>`, that scompass sets up; don't touch it). In the MCP, `dir` also takes a board's folder. Without a board, commands exit with 1 and list the boards there are.
 
 `board move` moves the markdown export to `compass/tareas.md` (inside the board) and leaves what wasn't committed uncommitted in the board; removing `compass/` from the project stays in its index to be committed. With the repo of all boards, the history goes in as one commit (the only one the app makes); with one repo per board, it doesn't commit anything. Don't run it while a hub or Home is serving the project.
 

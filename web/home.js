@@ -279,9 +279,9 @@
   // others: los otros worktrees del mismo repo (23.2), que van en la tarjeta del principal.
   function projectCard(p, others = []) {
     const s = p.summary;
-    const kind = !p.found ? p.path : [p.godot ? 'Godot' : null, p.views?.[0] === 'lists' ? T('Personal') : null, others.length && p.worktree?.branch].filter(Boolean).join(' · ') || p.path;
+    const kind = p.unlinked ? T('Sin proyecto') : !p.found ? p.path : [p.godot ? 'Godot' : null, p.views?.[0] === 'lists' ? T('Personal') : null, others.length && p.worktree?.branch].filter(Boolean).join(' · ') || p.path;
     const key = 'hub:' + p.path;
-    const head = h('div', { class: 'head' }, h('div', null, h('h3', null, p.name), h('div', { class: 'kind', title: p.path }, kind)), hubTag(p));
+    const head = h('div', { class: 'head' }, h('div', null, h('h3', null, p.name), h('div', { class: 'kind', title: p.unlinked ? p.board.path : p.path }, kind)), hubTag(p));
     const body = [];
     if (s?.milestone) {
       const m = s.milestone;
@@ -329,7 +329,10 @@
     if (p.found && p.served === 'hub') {
       foot.append(h('button', { class: 'btn', type: 'button', disabled: S.busy.has(key), 'aria-label': T`Apagar el hub suelto de ${p.name}`, onclick: () => stopHub(p) }, T('■ Apagar hub suelto')));
     }
-    foot.append(removeBtn(p, 'btn ghost'));
+    // Un tablero sin proyecto (m32-17) no está en el registro: no se quita, se le asocia un proyecto.
+    foot.append(p.unlinked
+      ? h('button', { class: 'btn ghost', type: 'button', 'aria-label': T`Asociar un proyecto al tablero ${p.name}`, title: T('Enlaza el compass/ de una carpeta de proyecto a este tablero'), onclick: () => openAdd('link', p.board.name) }, T('Asociar proyecto…'))
+      : removeBtn(p, 'btn ghost'));
     foot.append(h('span', { class: 'spacer' }));
     if (p.url) foot.append(h('a', { href: p.url, class: 'open' }, T('Abrir tablero')));
     return h('article', { class: 'proj' + (p.found ? '' : ' missing'), 'aria-label': p.name }, head, ...body, foot);
@@ -388,8 +391,10 @@
     box.replaceChildren(...cards);
   }
 
-  function openAdd(mode) {
-    S.add = { open: true, mode, err: '', busy: false, parent: '', manual: false };
+  // board: con mode link, el tablero que queda elegido (Asociar proyecto… de un tablero sin proyecto).
+  function openAdd(mode, board = null) {
+    S.add = { open: true, mode, err: '', busy: false, parent: '', manual: false, board };
+    document.getElementById('add').dataset.mode = '';
     S.boards = null;
     render();
     document.getElementById('add').scrollIntoView({ block: 'nearest' });
@@ -445,7 +450,7 @@
       const list = loading ? h('p', { class: 'hint' }, T('Buscando tableros…'))
         : !boards.length ? h('p', { class: 'hint' }, err ?? T`No hay tableros en ${dir}. Se crean con «Crear con plantilla» o con scompass init.`)
         : h('fieldset', { class: 'tpls' }, h('legend', null, T('Tablero')),
-          boards.map((b, i) => h('label', { class: 'tpl' }, h('input', { type: 'radio', name: 'board', value: b.name, checked: i === 0 }),
+          boards.map((b, i) => h('label', { class: 'tpl' }, h('input', { type: 'radio', name: 'board', value: b.name, checked: S.add.board ? b.name === S.add.board : i === 0 }),
             h('span', null, h('b', null, b.project && b.project !== b.name ? `${b.project} (${b.name})` : b.name),
               b.used_by.length ? T`Lo usa ${b.used_by.join(', ')}` : T('Sin proyecto')))));
       form = h('form', { onsubmit: (e) => submit(e, async () => {

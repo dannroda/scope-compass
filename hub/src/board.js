@@ -9,9 +9,10 @@
 // Lo que cambia según el tipo es qué git se usa para el estado y el historial del tablero (git -C compass, ver
 // git.js e history.js) y que las rutas dentro de un tablero enlazado cuentan como del proyecto (paths.js).
 import { execFile, spawn } from 'node:child_process';
-import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmdirSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { appendFile, readFile } from 'node:fs/promises';
-import { isAbsolute, join, relative, resolve } from 'node:path';
+import { createHash } from 'node:crypto';
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { canonical } from './store/canonical.js';
 import { StoreError } from './store/json-files.js';
 import { folderName, projectsDataDir } from './projects.js';
@@ -165,6 +166,98 @@ export function listBoards(projects = []) {
     try { project = JSON.parse(readFileSync(join(path, 'config.json'), 'utf8')).project ?? null; } catch { /* un config.json roto igual es un tablero */ }
     return { name: e.name, path, project, used_by: users.get(path) ?? [] };
   }).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/**
+ * true si dir es un tablero (la carpeta que en un proyecto es compass/): config.json con project y tasks/ o
+ * milestones/. Sirve para reconocer la carpeta de un tablero cuando la CLI corre ahí o con --dir (m32-18).
+ */
+export function isBoardDir(dir) {
+  try {
+    if (typeof JSON.parse(readFileSync(join(dir, 'config.json'), 'utf8'))?.project !== 'string') return false;
+  } catch { return false; }
+  return ['tasks', 'milestones'].some((d) => { try { return statSync(join(dir, d)).isDirectory(); } catch { return false; } });
+}
+
+// Tableros sin proyecto (m32-17): todo el código trabaja sobre <proyecto>/compass, así que un tablero que ningún
+// proyecto enlaza se sirve desde una raíz interna, <datos>/.unlinked/<tablero>, cuyo compass/ es un enlace al
+// tablero: para el hub, la CLI y el MCP es un tablero enlazado como cualquier otro. La arma y la borra scompass; no
+// se anota en el registro del Inicio y la UI muestra el tablero, no esta carpeta.
+export const unlinkedDir = () => join(projectsDataDir(), '.unlinked');
+
+/** true si path es la raíz interna de un tablero sin proyecto. */
+export function isUnlinkedRoot(path) {
+  const rel = relative(realOr(unlinkedDir()), realOr(path));
+  return !!rel && !rel.startsWith('..') && !isAbsolute(rel) && !rel.includes(sep);
+}
+
+/**
+ * La raíz interna del tablero board (su carpeta real), creada o corregida si hace falta. Un tablero de la carpeta de
+ * tableros usa su nombre (así la clave del Inicio es la misma que tendría un proyecto con ese nombre); uno de otra
+ * carpeta suma un hash de su ruta, para no chocar con otro del mismo nombre.
+ */
+export function unlinkedRoot(board) {
+  const real = realOr(board);
+  const inBoards = realOr(dirname(real)) === realOr(boardsDir());
+  const name = inBoards ? basename(real) : `${basename(real)}-${createHash('sha1').update(real).digest('hex').slice(0, 8)}`;
+  const root = join(unlinkedDir(), name);
+  const compass = join(root, 'compass');
+  let ok = false;
+  try { ok = lstatSync(compass).isSymbolicLink() && realOr(compass) === real; } catch { /* no existe */ }
+  if (!ok) {
+    mkdirSync(root, { recursive: true });
+    try { unlinkSync(compass); } catch { /* no había enlace */ }
+    makeLink(real, compass);
+  }
+  return realOr(root);
+}
+
+/** El tablero de una raíz interna (su carpeta real), o null si path no es una. */
+export function boardOfUnlinked(path) {
+  return isUnlinkedRoot(path) ? linkedTarget(path) : null;
+}
+
+/**
+ * Borra las raíces internas que no están en keep (rutas reales) y que nadie usa (busy(path) false): las de tableros
+ * que ya tienen proyecto o que se borraron. Solo el enlace y la carpeta: el tablero no se toca.
+ */
+export function pruneUnlinked(keep, busy = () => false) {
+  let entries = [];
+  try { entries = readdirSync(unlinkedDir(), { withFileTypes: true }); } catch { return; }
+  for (const e of entries) {
+    const root = join(unlinkedDir(), e.name);
+    if (!e.isDirectory() || keep.has(realOr(root)) || busy(realOr(root))) continue;
+    try {
+      const compass = join(root, 'compass');
+      try { if (lstatSync(compass).isSymbolicLink()) unlinkSync(compass); } catch { /* ya no estaba */ }
+      rmdirSync(root);
+    } catch { /* tiene otra cosa adentro: se deja */ }
+  }
+}
+
+/**
+ * Los tableros de boardsDir() que ningún proyecto de projects (rutas, los del Inicio) enlaza, con su raíz interna:
+ * [{ path (la raíz), name, board: { name, path } }].
+ */
+export function unlinkedBoards(projects = []) {
+  const out = [];
+  for (const b of listBoards(projects)) {
+    if (b.used_by.length) continue;
+    try { out.push({ path: unlinkedRoot(b.path), name: b.project ?? b.name, board: { name: b.name, path: b.path } }); } catch { /* sin permiso para la raíz: no se lista */ }
+  }
+  return out;
+}
+
+/**
+ * La carpeta de proyecto con la que se opera sobre el tablero dir: la de un proyecto del Inicio que lo enlaza o, si
+ * no hay, su raíz interna. Un compass/ local dentro de un proyecto da ese proyecto.
+ */
+export function projectForBoard(dir, projects = []) {
+  const real = realOr(dir);
+  const parent = dirname(real);
+  if (basename(real) === 'compass' && realOr(join(parent, 'compass')) === real && !lstatSync(join(parent, 'compass')).isSymbolicLink()) return parent;
+  const owner = projects.find((p) => linkedTarget(p) === real);
+  return owner ?? unlinkedRoot(real);
 }
 
 /**

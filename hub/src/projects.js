@@ -11,6 +11,7 @@ import { dirname, join, relative, resolve, isAbsolute } from 'node:path';
 import { writeAtomic } from './store/atomic.js';
 import { canonical } from './store/canonical.js';
 import { hubsOf } from './registry.js';
+import { isUnlinkedRoot, pruneUnlinked, unlinkedBoards } from './board.js';
 import { T } from './i18n.js';
 
 const WIN = process.platform === 'win32';
@@ -108,6 +109,8 @@ async function record(dir, { seen = false, auto = false, now = () => new Date().
   const path = real(dir);
   const config = configOf(path);
   if (!config) throw new ProjectsError('not_found', T`no hay ${join(path, 'compass', 'config.json')}`);
+  // La raíz interna de un tablero sin proyecto (m32-17) no es un proyecto: el Inicio la lista por el tablero.
+  if (isUnlinkedRoot(path)) return { entry: null, added: false };
   const projects = loadProjects();
   // Con un projects.json también temporal (tests aislados, SCOMPASS_CONFIG en /tmp) no hay basura que evitar.
   if (auto && isTempPath(path) && !isTempPath(projectsFile()) && !projects.some((p) => real(p.path) === path)) return { entry: null, added: false };
@@ -147,10 +150,20 @@ async function prune() {
   return projects.length - keep.length;
 }
 
-/** El registro con el estado de cada proyecto: found (existe su compass/) y los hubs vivos. */
+/**
+ * El registro con el estado de cada proyecto: found (existe su compass/) y los hubs vivos. Después, los tableros de
+ * la carpeta de tableros que ningún proyecto del registro enlaza (m32-17), con unlinked: true, board ({ name, path })
+ * y como path su raíz interna (board.js): se abren y se usan como cualquier proyecto. Las raíces internas que ya no
+ * hacen falta (el tablero se enlazó a un proyecto o se borró) se borran si ningún hub las usa.
+ */
 export function projectsStatus() {
-  return loadProjects().map((p) => {
+  const hubs = (path) => hubsOf(path).map(({ pid, port }) => ({ pid, port }));
+  const registered = loadProjects().map((p) => {
     const found = existsSync(join(p.path, 'compass', 'config.json'));
-    return { ...p, found, hubs: found ? hubsOf(p.path).map(({ pid, port }) => ({ pid, port })) : [] };
+    return { ...p, found, hubs: found ? hubs(p.path) : [] };
   });
+  let unlinked = [];
+  try { unlinked = unlinkedBoards(registered.map((p) => p.path)).map((b) => ({ ...b, found: true, unlinked: true, hubs: hubs(b.path) })); } catch { /* sin carpeta de tableros */ }
+  try { pruneUnlinked(new Set(unlinked.map((b) => b.path)), (root) => hubsOf(root).length > 0); } catch { /* se intenta la próxima vez */ }
+  return [...registered, ...unlinked];
 }

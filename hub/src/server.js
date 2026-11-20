@@ -10,6 +10,7 @@ import Fastify from 'fastify';
 import { registerApi } from './api.js';
 import { registerDocsApi } from './docs-api.js';
 import { registerFilesApi } from './files-api.js';
+import { registerBoardApi } from './board-api.js';
 import { registerChatApi } from './chat-api.js';
 import { createDocWatcher } from './doc-watcher.js';
 import { createAutoExport } from './auto-export.js';
@@ -49,7 +50,7 @@ export function localOnly(app) {
   });
 }
 
-const HTTP_STATUS = { invalid_argument: 400, not_found: 404, conflict: 409, invalid_file: 409, forbidden_pattern: 422, invalid_section: 422, io_error: 500 };
+const HTTP_STATUS = { invalid_argument: 400, forbidden: 403, not_found: 404, conflict: 409, invalid_file: 409, forbidden_pattern: 422, invalid_section: 422, io_error: 500 };
 
 // token: si se pasa, cada request tiene que traer `Authorization: Bearer <token>` (hosting, §12). En local no se usa.
 // watch: mira compass/ y publica los cambios externos (necesita validators).
@@ -161,6 +162,7 @@ export function createServer({ projectDir, store, validators, watch = false, exp
   // Un documento agregado o quitado (12.2): se miran los documentos nuevos y la UI recarga la lista.
   registerDocsApi(app, { store, projectDir, validators, onDocsChanged: async (alias) => { await watchDocs(); emit({ type: 'doc_changed', alias }); } });
   registerFilesApi(app, { projectDir });
+  registerBoardApi(app, { projectDir, store });
   registerChatApi(app, { projectDir, store, emit, token, env: chatEnv, ...(chatAllow && { allow: chatAllow }) });
   app.register(registerWs, { store, publish, version: VERSION, boards });
 

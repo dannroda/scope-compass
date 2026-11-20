@@ -5,7 +5,7 @@
 import { randomBytes } from 'node:crypto';
 import { basename, join } from 'node:path';
 import { slugify, freeId } from './lists.js';
-import { hubsOf, registerServed, unregisterServed } from './registry.js';
+import { hubsOf, registerServed, unregisterServed, unregisterServedKey } from './registry.js';
 import { createServer } from './server.js';
 import { createJsonFilesStore } from './store/json-files.js';
 import { attachSocket } from './ws.js';
@@ -163,6 +163,16 @@ export function registerProjectRoutes(app, { validators, projects, onChange, dev
     local: (path) => (live.has(path) ? { store: live.get(path).hub.hub.store, publish: live.get(path).hub.hub.publish } : null),
     // Activar un proyecto sin pedirle nada (el "Iniciar hub" del dock con el Inicio corriendo, 9.5).
     activate: async (path) => { const { list, keys } = keyed(); const p = list.find((x) => x.path === path); if (!p) return null; await activate({ ...p, key: keys.get(path) }); return `/p/${keys.get(path)}`; },
+    // Los proyectos que sirve este Inicio ahora.
+    servedPaths: () => [...live.keys()],
+    // Deja de servir un proyecto (la raíz interna de un tablero que acaba de recibir proyecto, m32-17).
+    async drop(path) {
+      const e = live.get(path);
+      if (!e) return;
+      live.delete(path);
+      unregisterServedKey(e.key);
+      await e.hub.close().catch(() => {});
+    },
     async close() { devices?.events.off('removed', onRemoved); unregisterServed(); for (const e of live.values()) await e.hub.close().catch(() => {}); live.clear(); }
   };
 }

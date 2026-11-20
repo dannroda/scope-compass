@@ -37,11 +37,11 @@ function definitions() {
 - Las escrituras devuelven la tarea con su etag; pasalo en etag para no pisar un cambio ajeno (si cambió, falla con conflicto: volvé a leerla).
 - Los cambios quedan como archivos modificados en compass/: commitealos solo si te lo piden.
 - Documentos: show_doc da el etag del documento; con since (el etag que ya tenés) dice si cambió sin repetir el texto. Si un resultado trae un aviso de que un documento que leíste cambió, volvé a leerlo antes de basarte en él.
-- dir opera sobre otro proyecto (la carpeta que tiene compass/).`;
+- dir opera sobre otro proyecto (la carpeta que tiene compass/) o sobre un tablero (su carpeta, también uno sin proyecto).`;
 
   const ID = str(T('id de la tarea (m5-02)'));
   const ETAG = str(T('etag que devolvió la última lectura: si la tarea cambió desde entonces, falla con conflicto'));
-  const DIR = str(T('carpeta de otro proyecto (la que tiene compass/); por defecto, el de esta sesión'));
+  const DIR = str(T('carpeta de otro proyecto (la que tiene compass/) o de un tablero; por defecto, el de esta sesión'));
   const DUE = T('fecha límite, YYYY-MM-DD o YYYY-MM-DDTHH:MM (hora local)');
 
   // name, description, inputSchema.properties, required, solo lectura, y los argumentos de la CLI: [opciones, posicionales].
