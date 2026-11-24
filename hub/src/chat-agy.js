@@ -39,6 +39,7 @@ export function findAgy(env = process.env) {
 /** ~/.gemini, o SCOMPASS_GEMINI_DIR (para el test). */
 export const geminiDir = (env = process.env) => env.SCOMPASS_GEMINI_DIR || join(env.HOME || env.USERPROFILE || homedir(), '.gemini');
 export const agySettingsFile = (env = process.env) => join(geminiDir(env), AGY_APP_DIR, 'settings.json');
+export const agyMcpFile = (env = process.env) => join(geminiDir(env), 'config', 'mcp_config.json');
 
 /**
  * Los ajustes del chat: si no están, los crea; si están y dicen otra cosa en agentMode o toolPermission, no los pisa

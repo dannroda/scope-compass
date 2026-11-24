@@ -16,13 +16,13 @@ This project's tasks and milestones live in `compass/`, in the Scope Compass for
 
 If the `scompass` server shows up in your tools (`list_tasks`, `show_task`, `add_task`, `move_task`, `check_step`…), use it instead of running `scompass` through Bash: they are the same commands with `--json`, with typed parameters, and they don't ask for permission on every call. Everything below still applies (model, etags, steps from 1); tool names follow the commands (`set` is `update_task`, `step add` is `add_step`, `decide` is `add_decision`, `decision ok` is `review_decision`, `playtest pass` is `set_playtest_result`, `refs coverage` is `doc_coverage`). Lists, playtest sessions (creating, ordering), screenshots and `init`/`serve` still go through the CLI.
 
-To have it in Claude Code in every project (it takes the one of the session's folder; `dir` in each tool points to another):
+To have it in every project (it takes the one of the session's folder; `dir` in each tool points to another):
 
 ```sh
 scompass mcp install
 ```
 
-That runs `claude mcp add --scope user scompass -- <full path of scompass> mcp`, so `scompass` doesn't need to be on the PATH. The `scope-compass` Claude Code plugin (`/plugin marketplace add dannroda/scope-compass`) doesn't bring the MCP: it brings a skill that tells the agent to read this guide.
+Without an argument it detects installed agents (`claude` and `agy`) and registers `scompass` with its full path, so it doesn't need to be on the PATH. You can also target a specific agent (`scompass mcp install claude` or `scompass mcp install agy`), write into any standard `mcpServers` JSON file (`scompass mcp install --file <path>`), or run `scompass mcp config` to print the JSON snippet for any other MCP client. The `scope-compass` Claude Code plugin (`/plugin marketplace add dannroda/scope-compass`) doesn't bring the MCP: it brings a skill that tells the agent to read this guide.
 
 Milestones (`compass://milestone/<id>`), tasks (`compass://task/<id>`) and documents (`compass://doc/<alias>`) are attached with `@scompass:…`.
 

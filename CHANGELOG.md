@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Generic MCP installation and Antigravity (`agy`) support: `scompass mcp install` without arguments now detects installed agents (`claude` and `agy`) and registers `scompass` with its full path in all of them; `scompass mcp install agy` merges `mcpServers.scompass` into `~/.gemini/config/mcp_config.json` without touching other servers; `scompass mcp install --file <path>` does the same for any standard `mcpServers` JSON config; and `scompass mcp config` prints the ready-to-paste JSON snippet for any MCP client.
 - Boards without a project: every board in the boards folder now shows up in Home, whether or not a project links it, and opens and works like any project (hub, web, CLI, MCP). You can give it a project from its card in Home ("Link a project…"), from a notice at the top of the board's web page, with `scompass board project <folder>`, or from the Godot dock (which links its project to a board, as before). `scompass update --all` also covers these boards.
 - The CLI and the MCP work on a board directly: run `scompass` inside a board's folder, pass that folder as `--dir` (or as the MCP's `dir`), or name it with `--board <name>`.
 

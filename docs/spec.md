@@ -1481,7 +1481,12 @@ Instalar scompass no tiene que obligar a tocar el PATH: en Windows es un paso ma
 
 - **La instalación se anota sola:** cada vez que corre, el binario (o un paquete de npm instalado) escribe en `<datos>/scompass.json` (`~/.local/share/scope-compass/` o `%LOCALAPPDATA%\scope-compass\`; `SCOMPASS_DATA` la cambia) cómo lanzarlo: `{ "command": <ruta>, "args": [] }`, o node con el `.js` del paquete. Solo si cambió. Un clon del repo no se anota (los tests y el desarrollo no pisan la instalación del usuario). Basta con abrir el binario una vez, por ejemplo con doble clic, que levanta el Inicio.
 - **El addon** busca scompass en este orden: la ruta de Editor Settings, `../scope-compass` al lado del proyecto, el propio proyecto, la instalación anotada y, al final, el PATH. Una anotada cuyo programa ya no existe se ignora.
-- **Claude Code:** `scompass mcp install` corre `claude mcp add --scope user scompass -- <ruta entera> mcp` con la ruta de esta instalación. Sin `claude` encontrable, imprime ese comando para correrlo a mano.
+- **Agentes MCP (Claude Code, Antigravity y otros):** `scompass mcp install` registra el MCP con la ruta entera de esta instalación:
+  - Sin argumento, detecta los agentes presentes (`claude` y `agy`, vía binario en PATH o `~/.gemini/config`) y registra en todos. Si no encuentra ninguno, imprime las instrucciones manuales (Claude Code, Antigravity, `--file` y `mcp config`) y sale con 1.
+  - `scompass mcp install claude` corre `claude mcp add --scope user scompass -- <ruta entera> mcp`. Sin `claude` encontrable, imprime ese comando y sale con 1.
+  - `scompass mcp install agy` escribe/actualiza `mcpServers.scompass` en `~/.gemini/config/mcp_config.json` (conservando el resto de las claves y servidores, con escritura atómica; falla sin pisar si el JSON es inválido o `mcpServers` no es un objeto).
+  - `scompass mcp install --file <ruta>` hace la misma mezcla segura en cualquier archivo JSON estándar con `mcpServers`.
+  - `scompass mcp config` imprime `{ "mcpServers": { "scompass": { "command": …, "args": […] } } }` para pegarlo en cualquier otro agente.
 - **Los agentes** que corren la CLI por Bash, si `scompass` no está en el PATH, toman el comando de `<datos>/scompass.json`.
 
 ### Criterios de aceptación

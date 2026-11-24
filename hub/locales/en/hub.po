@@ -727,6 +727,27 @@ msgstr "a repeating item needs a due date (--due)"
 msgid "un ítem que se repite no se destilda: cambiale la fecha con `item set --due`"
 msgstr "a repeating item can't be unchecked: change its date with `item set --due`"
 
+msgid "{0} no es un JSON válido: {1}"
+msgstr "{0} is not valid JSON: {1}"
+
+msgid "{0} tiene que contener un objeto JSON"
+msgstr "{0} must contain a JSON object"
+
+msgid "{0}: mcpServers tiene que ser un objeto"
+msgstr "{0}: mcpServers must be an object"
+
+msgid "no encontré Claude Code (claude); registralo a mano:\n  claude {0}"
+msgstr "couldn't find Claude Code (claude); register it by hand:\n  claude {0}"
+
+msgid "claude terminó con {0}; si ya estaba registrado, sacalo con `claude mcp remove --scope user scompass` y probá de nuevo"
+msgstr "claude exited with {0}; if it was already registered, remove it with `claude mcp remove --scope user scompass` and try again"
+
+msgid "MCP scompass registrado en Claude Code: {0}"
+msgstr "scompass MCP registered in Claude Code: {0}"
+
+msgid "MCP scompass registrado en Antigravity ({0}): {1}"
+msgstr "scompass MCP registered in Antigravity ({0}): {1}"
+
 msgid "(raíz)"
 msgstr "(root)"
 

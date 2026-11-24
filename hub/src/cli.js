@@ -42,7 +42,7 @@ import { decisionCounts, decisionLabel, decisionState, DECISION_STATES, MARK } f
 import { descriptionTemplate, DUE_FILTERS, filterTasks, PRIORITIES, PRIORITY_LABEL, SIZES, splitList } from './filters.js';
 import { IS_BINARY, relaunchStdio, selfCommand } from './self.js';
 import { checkUpgrade, installUpgrade, setUpdateChannel, UpgradeError } from './upgrade.js';
-import { claudeSpawn, findClaude } from './chat.js';
+import { findMcpAgent, formatCommand, installMcpJson, MCP_AGENTS, mcpConfig } from './mcp-install.js';
 import { chosenLang, processLang, setChosenLang, setLang, T } from './i18n.js';
 
 // Idioma de la CLI para fechas con toLocaleString.
@@ -70,10 +70,13 @@ const USAGE = T`Uso: scompass [--dir <proyecto>] <comando>
         [--tray]                            ícono en la bandeja del sistema, con "Detener hub"
         [--log <archivo>]                   agrega la salida a ese archivo (el dock en Windows)
   restart                                   reinicia el hub de este proyecto (para cargar código nuevo)
-  mcp                                       servidor MCP por stdio para Claude Code (§30): las herramientas son
+  mcp                                       servidor MCP por stdio para agentes de IA (§30): las herramientas son
                                             estos comandos; el proyecto es --dir o el de CLAUDE_PROJECT_DIR
-  mcp install                               registra este scompass en Claude Code (claude mcp add --scope user),
-                                            con su ruta entera: no hace falta tenerlo en el PATH
+  mcp install [claude|agy] [--file <json>]  registra este scompass con su ruta entera (no hace falta el PATH): sin
+                                            argumento detecta los agentes presentes; --file escribe en cualquier JSON
+                                            estándar con mcpServers
+  mcp config                                imprime el JSON estándar { mcpServers: { scompass: … } } para pegarlo en
+                                            cualquier agente MCP
   upgrade [--check] [--pre]                 actualiza el binario de scompass a la release más nueva de GitHub (la baja,
                                             la verifica con SHA256SUMS y reemplaza este ejecutable); --check solo dice
                                             si hay una (sale con 1 si la hay); --pre cuenta esta vez las pre-releases
@@ -833,27 +836,57 @@ export async function run(argv, { cwd = process.cwd(), out = process.stdout, err
     // Servidor MCP (§30, D41): el proyecto es --dir, el de la carpeta donde lo lanzan o, si ahí no hay compass/, el
     // de CLAUDE_PROJECT_DIR, que Claude Code pasa a sus servidores.
     async mcp() {
-      // mcp install (§37): registra este scompass en Claude Code, con la ruta entera, para todos los proyectos.
-      if (rest[0] === 'install') {
+      const sub = rest[0];
+      if (sub === 'config') {
         const [command, args] = selfCommand(['mcp']);
-        const add = ['mcp', 'add', '--scope', 'user', 'scompass', '--', command, ...args];
-        const quote = (a) => (/[\s"]/.test(a) ? `"${a}"` : a);
-        const claude = findClaude(env);
-        if (!claude) {
-          warn(T`no encontré Claude Code (claude); registralo a mano:\n  claude ${add.map(quote).join(' ')}`);
-          return 1;
-        }
-        const code = await new Promise((res) => {
-          const p = claudeSpawn(claude, add, { env, stdio: ['ignore', 'pipe', 'pipe'] });
-          p.stdout.on('data', (d) => out.write(d));
-          p.stderr.on('data', (d) => err.write(d));
-          p.on('error', () => res(-1));
-          p.on('close', res);
-        });
-        if (code !== 0) warn(T`claude terminó con ${code}; si ya estaba registrado, sacalo con \`claude mcp remove --scope user scompass\` y probá de nuevo`);
-        else print(T`MCP scompass registrado en Claude Code: ${[command, ...args].map(quote).join(' ')}`);
-        return code === 0 ? 0 : 1;
+        print(JSON.stringify(mcpConfig(command, args), null, 2));
+        return 0;
       }
+      // mcp install (§37): registra este scompass con la ruta entera, en un agente, en un JSON o en todos los detectados.
+      if (sub === 'install') {
+        const target = rest[1];
+        if (target && o.file) throw new UsageError(T('usá un agente (claude, agy) o --file <archivo>, no los dos'));
+        const [command, args] = selfCommand(['mcp']);
+        if (o.file) {
+          const file = resolve(cwd, o.file);
+          try {
+            await installMcpJson(file, command, args);
+          } catch (e) {
+            warn(e.message);
+            return 1;
+          }
+          print(T`MCP scompass registrado en ${file}: ${formatCommand(command, args)}`);
+          return 0;
+        }
+        let agents;
+        if (target) {
+          const agent = findMcpAgent(target);
+          if (!agent) {
+            throw new UsageError(T`agente desconocido: ${target} (usá ${MCP_AGENTS.map((a) => a.id).join(', ')}, --file <archivo> o scompass mcp config)`);
+          }
+          agents = [agent];
+        } else {
+          agents = MCP_AGENTS.filter((a) => a.detect(env));
+          if (!agents.length) {
+            const lines = MCP_AGENTS.map((a) => `  ${a.name}: ${a.manual(command, args)}`).join('\n');
+            warn(T`no encontré ningún agente soportado (${MCP_AGENTS.map((a) => a.id).join(', ')}); registralo a mano:\n${lines}\n  Otro agente: scompass mcp install --file <archivo>  o  scompass mcp config`);
+            return 1;
+          }
+        }
+        let ok = true;
+        for (const agent of agents) {
+          try {
+            const r = await agent.install({ command, args, env, out, err });
+            if (r.ok) print(r.message);
+            else { warn(r.error); ok = false; }
+          } catch (e) {
+            warn(e.message);
+            ok = false;
+          }
+        }
+        return ok ? 0 : 1;
+      }
+      if (sub) throw new UsageError(T`subcomando de mcp desconocido: ${sub} (usá install o config)`);
       const found = o.dir || existsSync(join(project, 'compass', 'config.json'));
       const root = found || !process.env.CLAUDE_PROJECT_DIR ? project : findProject(process.env.CLAUDE_PROJECT_DIR);
       await serveMcp({ project: root, stdin, out, err });

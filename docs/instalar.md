@@ -91,6 +91,12 @@ El dock busca scompass en la ruta de Editor Settings › `scope_compass/scompass
 
 ## Para agentes de IA
 
+Para registrar el servidor MCP con la ruta entera de `scompass` (sin depender del PATH):
+
+- `scompass mcp install` detecta los agentes presentes (Claude Code y Antigravity) y lo registra en todos.
+- `scompass mcp install claude` o `scompass mcp install agy` apuntan a uno en particular (`agy` actualiza `~/.gemini/config/mcp_config.json` conservando el resto de los servidores).
+- Para cualquier otro agente MCP: `scompass mcp install --file <archivo.json>` mezcla `mcpServers.scompass` en su JSON de configuración, o `scompass mcp config` imprime el bloque JSON listo para pegar.
+
 La guía del tablero está en `addons/scope_compass/AGENTS.md` y en `compass/AGENTS.md`. Para que un agente la use, agregá al `AGENTS.md` o `CLAUDE.md` del proyecto:
 
 > El tablero de tareas se maneja con scompass; leé compass/AGENTS.md antes de tocarlo.

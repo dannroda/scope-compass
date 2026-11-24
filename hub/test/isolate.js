@@ -21,4 +21,5 @@ const dir = mkdtempSync(join(tmpdir(), 'scompass-test-'));
 process.env.SCOMPASS_REGISTRY = join(dir, 'registry');
 process.env.SCOMPASS_CONFIG = join(dir, 'config');
 process.env.SCOMPASS_DATA = join(dir, 'data');
+process.env.SCOMPASS_GEMINI_DIR ??= join(dir, 'gemini');
 process.on('exit', () => rmSync(dir, { recursive: true, force: true }));

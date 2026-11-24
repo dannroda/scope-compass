@@ -16,13 +16,13 @@ Las tareas y los hitos de este proyecto viven en `compass/`, en el formato de Sc
 
 Si en tus herramientas aparece el servidor `scompass` (`list_tasks`, `show_task`, `add_task`, `move_task`, `check_step`…), usalo en lugar de correr `scompass` por Bash: son los mismos comandos con `--json`, con los parámetros tipados, y no piden permiso por cada llamada. Lo que sigue vale igual (modelo, etags, pasos desde 1); los nombres de las herramientas siguen a los comandos (`set` es `update_task`, `step add` es `add_step`, `decide` es `add_decision`, `decision ok` es `review_decision`, `playtest pass` es `set_playtest_result`, `refs coverage` es `doc_coverage`). Listas, sesiones de playtest (crear, ordenar), capturas e `init`/`serve` siguen por la CLI.
 
-Para tenerlo en Claude Code en todos los proyectos (toma el de la carpeta de la sesión; `dir` en cada herramienta apunta a otro):
+Para tenerlo en todos los proyectos (toma el de la carpeta de la sesión; `dir` en cada herramienta apunta a otro):
 
 ```sh
 scompass mcp install
 ```
 
-Eso corre `claude mcp add --scope user scompass -- <ruta entera de scompass> mcp`, así que no hace falta que `scompass` esté en el PATH. El plugin `scope-compass` de Claude Code (`/plugin marketplace add dannroda/scope-compass`) no trae el MCP: trae una skill que manda a leer esta guía.
+Sin argumento detecta los agentes instalados (`claude` y `agy`) y registra `scompass` con su ruta entera, así que no hace falta que esté en el PATH. También acepta un agente concreto (`scompass mcp install claude` o `scompass mcp install agy`), un archivo JSON estándar con `mcpServers` (`scompass mcp install --file <ruta>`), o `scompass mcp config` para imprimir el bloque JSON y pegarlo en cualquier otro cliente MCP. El plugin `scope-compass` de Claude Code (`/plugin marketplace add dannroda/scope-compass`) no trae el MCP: trae una skill que manda a leer esta guía.
 
 Los hitos (`compass://milestone/<id>`), las tareas (`compass://task/<id>`) y los documentos (`compass://doc/<alias>`) se adjuntan con `@scompass:…`.
 
