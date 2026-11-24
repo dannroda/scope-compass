@@ -703,3 +703,12 @@ Se desarrolla en Linux y para Linux, pero Scope Compass tiene que funcionar en W
   - Que `projectDir` pueda ser el tablero mismo, con un `compassDir()` y un mapeo de las rutas `compass/…` en capturas, export, Archivos, documentos y git: toca casi todo el hub y el addon (unos 190 usos), con riesgo para el caso normal.
   - Un enlace `compass → .` dentro del tablero: ensucia el repo de tableros y hace rutas recursivas.
   - Mover los tableros a `~/.config/scope-compass`: lo pidió y lo retiró el mismo día; siguen en la carpeta de datos (D46).
+
+## D65 · Los agentes commitean el tablero cada vez que crean o cambian tareas
+**2026-11-23 · vigente** · spec §4.5 · cambia la regla de AGENTS.md («commitealos solo si te lo piden»)
+
+- **Qué:** la guía de los tableros (`compass/AGENTS.md`) y las instrucciones del MCP les piden a los agentes commitear en el repo del tablero (`git -C compass`) después de cada cambio de tareas, no al final de la sesión. Agregan solo los archivos del tablero que tocaron y escriben un mensaje que dice qué tareas y qué les pasó. No pushean si no se lo piden. La app sigue sin commitear por su cuenta.
+- **Por qué (Dann, 2026-11-23):** el repo de todos los tableros juntaba 45 cambios sin commitear de varios tableros y sesiones (tareas nuevas, cambios de estado, los `AGENTS.md` de `update --all`) y un commit sin pushear. Ya no se sabía qué venía de dónde, y otro equipo no veía nada.
+- **Descartado:**
+  - Que la app (CLI, MCP o hub) commitee sola después de cada escritura: rompe §4.5 (los cambios de la web y del dock se commitean cuando el usuario decide) y con el repo de todos los tableros mezclaría el trabajo de otros.
+  - Pushear también: sin pedido, push sale del equipo; queda para el usuario.

@@ -10,7 +10,7 @@ Las tareas y los hitos de este proyecto viven en `compass/`, en el formato de Sc
 - Agregá `--json` para leer la salida desde un programa. Código de salida 0 si anduvo; el error va por stderr.
 - No hace falta que el hub esté corriendo: sin hub, la CLI escribe directo en `compass/`. Con el Inicio corriendo (`scompass home`), la CLI pasa por él solo (lo encuentra en el registro).
 - Si la CLI avisa que el hub es de otra versión, reinicialo con `scompass restart` antes de seguir: un hub viejo puede no conocer campos nuevos.
-- Los cambios quedan como archivos modificados en `compass/` (y en el export markdown). Commitealos solo si te lo piden, y en el repo del tablero: `git -C compass …`, que es el del proyecto si `compass/` es una carpeta suya y el propio si es un enlace o un submódulo (ver *Dónde vive el tablero*). `scompass list` termina con cuántos hay sin commitear (`uncommitted` en `--json`).
+- Los cambios quedan como archivos modificados en `compass/` (y en el export markdown). Commitealos en el repo del tablero cada vez que creás o cambiás tareas (después de cada cambio, no al final de la sesión): solo los archivos del tablero que tocaste (`git -C compass add <archivos>`; en el repo de todos los tableros suele haber cambios de otros, que no son tuyos) y un mensaje que diga qué tareas y qué les pasó. No pushees si no te lo piden. `git -C compass …` usa el repo del tablero: el del proyecto si `compass/` es una carpeta suya y el propio si es un enlace o un submódulo (ver *Dónde vive el tablero*). `scompass list` termina con cuántos hay sin commitear (`uncommitted` en `--json`).
 
 ## MCP
 

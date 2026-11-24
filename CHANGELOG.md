@@ -17,6 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Agents now commit the board: the board guide (`compass/AGENTS.md`, refreshed by `scompass update`) and the MCP instructions tell them to commit in the board's repo every time they create or change tasks, only the files they touched, and not to push unless asked. Before, they left changes uncommitted unless asked.
 - The installers are no longer release files: you run them from the repository with one command (`curl -fsSL https://raw.githubusercontent.com/dannroda/scope-compass/main/tools/install.sh | sh` on Linux, `irm https://raw.githubusercontent.com/dannroda/scope-compass/main/tools/install.ps1 | iex` in PowerShell on Windows), and they download the newest release, check it against `SHA256SUMS` and install it. Set `SCOMPASS_CHANNEL=beta` to install from the beta channel. You only need them the first time: after that, `scompass upgrade` (or Home's notice) keeps the binary up to date. Each release's notes have the commands.
 
 ## [0.1.1] - 2026-11-18

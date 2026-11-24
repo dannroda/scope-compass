@@ -35,7 +35,7 @@ function definitions() {
 - Trabajo nuevo que aparece: add_task con description (qué y por qué). Si una tarea depende de otra, add_link en lugar de anotarlo.
 - Cada vez que elijas entre alternativas razonables que el usuario podría haber querido distinto (formato, nombre visible, dejar algo afuera, una dependencia, un comportamiento por defecto), registralo con add_decision (why, alternatives); si le preguntaste, con ask y después reply_decision con la respuesta. Antes de seguir una tarea, mirá si tiene decisiones a revertir (list_decisions con states revert): deshacelas y marcalas reverted con review_decision.
 - Las escrituras devuelven la tarea con su etag; pasalo en etag para no pisar un cambio ajeno (si cambió, falla con conflicto: volvé a leerla).
-- Los cambios quedan como archivos modificados en compass/: commitealos solo si te lo piden.
+- Los cambios quedan como archivos modificados en compass/: commitealos (git -C compass) cada vez que creás o cambiás tareas, solo los archivos que tocaste, con un mensaje que diga qué tareas; no pushees si no te lo piden.
 - Documentos: show_doc da el etag del documento; con since (el etag que ya tenés) dice si cambió sin repetir el texto. Si un resultado trae un aviso de que un documento que leíste cambió, volvé a leerlo antes de basarte en él.
 - dir opera sobre otro proyecto (la carpeta que tiene compass/) o sobre un tablero (su carpeta, también uno sin proyecto).`;
 

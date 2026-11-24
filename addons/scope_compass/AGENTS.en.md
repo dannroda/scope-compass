@@ -10,7 +10,7 @@ This project's tasks and milestones live in `compass/`, in the Scope Compass for
 - Add `--json` to read the output from a program. Exit code 0 on success; errors go to stderr.
 - The hub doesn't need to be running: without a hub, the CLI writes straight to `compass/`. With Home running (`scompass home`), the CLI goes through it on its own (it finds it in the registry).
 - If the CLI warns that the hub is a different version, restart it with `scompass restart` before going on: an old hub may not know new fields.
-- Changes stay as modified files in `compass/` (and in the markdown export). Commit them only if asked, and in the board's repo: `git -C compass …`, which is the project's repo if `compass/` is one of its folders, and its own if it's a link or a submodule (see *Where the board lives*). `scompass list` ends with how many are uncommitted (`uncommitted` in `--json`).
+- Changes stay as modified files in `compass/` (and in the markdown export). Commit them in the board's repo every time you create or change tasks (after each change, not at the end of the session): only the board files you touched (`git -C compass add <files>`; the repo for all boards often has other people's changes, which aren't yours) and a message saying which tasks and what happened to them. Don't push unless asked. `git -C compass …` uses the board's repo: the project's repo if `compass/` is one of its folders, and its own if it's a link or a submodule (see *Where the board lives*). `scompass list` ends with how many are uncommitted (`uncommitted` in `--json`).
 
 ## MCP
 
