@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Opening the downloaded binary (double-click on Windows) did nothing: it printed the help in a console that closed right away. With no arguments, the binary now starts Home with its tray icon and opens it in the browser, as the README says. The npm `scompass` still prints the help.
 - Outside a project with `compass/`, `scompass` answered as if there were an empty board ("missing config.json", "No tasks.") and exited with 0. Now it exits with 1 and lists the boards you can pick with `--board`.
 
 ### Changed

@@ -61,7 +61,9 @@ if (!fs.existsSync(path.join(dir, '.complete'))) {
 }
 
 const { main } = createRequire(path.join(dir, 'package.json'))(path.join(dir, 'src', 'main.js'));
-main(process.argv.slice(2)).then(
+// Sin argumentos (doble clic en el binario): el Inicio con ícono en la bandeja, abierto en el navegador (§35).
+const argv = process.argv.slice(2);
+main(argv.length ? argv : ['home', '--tray', '--open']).then(
   (code) => { process.exitCode = code; },
   (e) => { console.error(e?.stack ?? e); process.exitCode = 1; },
 );
