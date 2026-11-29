@@ -315,9 +315,12 @@ test('stamp-ids estampa el slug actual (las refs frágiles siguen resolviendo) y
   }
 });
 
-test('refs check en los proyectos reales: este repo sin rotas; el de afuera, que el chequeo corra', async () => {
+// El tablero de este repo vive en el repo de tableros (§36): sin compass/ acá, la CLI sale con 1 (sin tablero) y no hay
+// nada que chequear.
+const repoBoard = existsSync(join(REPO, 'compass', 'config.json'));
+test('refs check en los proyectos reales: este repo sin rotas; el de afuera, que el chequeo corra', { skip: !repoBoard && !hasReal('compass') && 'sin compass/ en el repo ni SCOMPASS_TEST_PROJECT' }, async () => {
   const quiet = { out: { write() {} }, err: { write() {} } };
-  assert.equal(await run(['--dir', REPO, '--direct', 'refs', 'check'], quiet), 0);
+  if (repoBoard) assert.equal(await run(['--dir', REPO, '--direct', 'refs', 'check'], quiet), 0);
   // En el proyecto de afuera una referencia rota es un dato que otra sesión está editando, no un error del código.
   if (hasReal('compass')) assert.ok([0, 1].includes(await run(['--dir', REAL, '--direct', 'refs', 'check'], quiet)));
 });

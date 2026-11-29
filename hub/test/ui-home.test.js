@@ -241,6 +241,9 @@ test('agregar: vincular un tablero que ya existe a un proyecto sin compass/', as
     await page.click('#add button[type="submit"]');
     await page.waitForFunction(() => document.querySelectorAll('article.proj').length === 4);
     assert.equal(realpathSync(join(game, 'compass')), realpathSync(board));
+    // El proyecto nuevo puede llegar por el WebSocket antes que la respuesta, con el panel todavía abierto: #add-btn
+    // lo cerraría en lugar de abrirlo (pasó en el CI de Windows). Se espera a que se cierre solo.
+    await page.waitForSelector('#add', { state: 'hidden' });
     // Al volver a abrirlo, el tablero dice quién lo usa.
     await page.click('#add-btn');
     await page.click('#add .tabs button:has-text("Vincular tablero")');

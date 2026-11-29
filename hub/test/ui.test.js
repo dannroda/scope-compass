@@ -181,8 +181,9 @@ test('lo escrito en Notas sobrevive a un cambio de otra pestaña y se guarda sin
   assert.equal(await a.evaluate(() => document.activeElement.id), 'd-notes', 'mantiene el foco');
   await a.keyboard.type('!');
   await a.click('#d-title'); // blur: se guarda
-  await a.waitForTimeout(300);
-  const t = await task('m1-07');
+  // Hasta que el guardado llegue al archivo (300 ms fijos no alcanzaron en el CI de Windows).
+  let t;
+  for (const end = Date.now() + 10000; !/!$/.test((t = await task('m1-07')).notes ?? '') && Date.now() < end;) await a.waitForTimeout(100);
   assert.match(t.notes, /y lo que escribo!$/);
   assert.equal(t.status, 'review', 'el cambio de la otra pestaña sigue ahí');
   await a.context().close();
