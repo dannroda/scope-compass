@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-11-29
+
 ### Added
 
 - Generic MCP installation and Antigravity (`agy`) support: `scompass mcp install` without arguments now detects installed agents (`claude` and `agy`) and registers `scompass` with its full path in all of them; `scompass mcp install agy` merges `mcpServers.scompass` into `~/.gemini/config/mcp_config.json` without touching other servers; `scompass mcp install --file <path>` does the same for any standard `mcpServers` JSON config; and `scompass mcp config` prints the ready-to-paste JSON snippet for any MCP client.
