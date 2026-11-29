@@ -2886,13 +2886,20 @@
     C.chats = (await api.chats().catch(() => null))?.chats ?? C.chats;
     renderChat();
   }
+  // Puede haber varias lecturas en vuelo (al crear la conversación, al terminar un turno, al reconectar): solo vale la
+  // última. Una vieja que llegaba después, con el turno todavía en curso, lo dejaba «en vivo» para siempre y el chat
+  // no mandaba el mensaje siguiente.
+  let chatLoadSeq = 0;
   async function chatLoad() {
     if (!C.id) return;
+    const seq = ++chatLoadSeq;
     try {
       const r = await api.chat(C.id);
+      if (seq !== chatLoadSeq) return;
       C.entries = r.entries;
       C.turn = r.busy ? { text: r.turn?.text ?? '', tools: r.turn?.tools ?? [], errors: [] } : null;
     } catch (e) {
+      if (seq !== chatLoadSeq) return;
       if (e.code === 'not_found') { chatSelect(null); return; }
       C.error = e.message;
     }

@@ -178,7 +178,9 @@ test('16.2 y 16.4: en el teléfono, el índice y las tareas de la sección van f
   await desk.close();
   const page = await open('#docs/gdd/ventanas-ataque', { width: 390, height: 844 });
   await page.waitForSelector('.sec-bar .bl-task');
-  const bar = await page.locator('.sec-bar').evaluate((e) => ({ pos: getComputedStyle(e).position, bottom: Math.round(e.getBoundingClientRect().bottom), text: e.querySelector('.sec-tasks').textContent }));
+  // La barra se vuelve a dibujar cuando llega el estado de git: medirla con un locator podía tomar la vieja, ya fuera de
+  // la página (position '', pasó en el CI de Windows). Se busca y se mide en el mismo paso.
+  const bar = await page.evaluate(() => { const e = document.querySelector('.sec-bar'); return { pos: getComputedStyle(e).position, bottom: Math.round(e.getBoundingClientRect().bottom), text: e.querySelector('.sec-tasks').textContent }; });
   assert.equal(bar.pos, 'fixed');
   assert.equal(bar.bottom, 844, 'pegada abajo');
   assert.match(bar.text, /^2 tareas.*1\.3.*1\.4/);

@@ -68,7 +68,9 @@ test('conversar: el panel se abre, la respuesta llega en vivo, queda en la lista
   assert.equal(await page.isVisible('#chat'), true);
   assert.match(await page.textContent('#chat .chat-empty'), /no edita ni corre comandos/);
   await send(page, 'hola');
-  await page.waitForSelector('#chat .msg.bot .msg-text:text-is("eco: hola")');
+  // Fuera del turno en vivo: el texto aparece mientras el turno sigue, y un mensaje mandado entonces se ignora (no se
+  // manda otro con un turno en curso). Pasó en el CI de Windows: «herramienta» quedaba en el campo.
+  await page.waitForSelector('#chat .msg.bot:not(.live) .msg-text:text-is("eco: hola")');
   assert.equal(await page.textContent('#chat .msg.user .msg-text'), 'hola');
   assert.equal(await page.inputValue('#chat-input'), '');
   assert.equal(await page.textContent('#chat .chat-head h2'), 'hola');
@@ -109,7 +111,7 @@ test('Cortar durante un turno; otra pestaña ve la misma conversación en vivo',
   const page = await open();
   await page.click('#chat-btn');
   await send(page, 'hola');
-  await page.waitForSelector('#chat .msg.bot .msg-text:text-is("eco: hola")');
+  await page.waitForSelector('#chat .msg.bot:not(.live) .msg-text:text-is("eco: hola")');
   // Otra pestaña del mismo navegador: recuerda el panel abierto y la conversación.
   const other = await open('127.0.0.1', '', page.context());
   await other.waitForSelector('#chat .msg.bot .msg-text:text-is("eco: hola")');

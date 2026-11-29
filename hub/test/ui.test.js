@@ -284,6 +284,9 @@ test('done_at (18.1): pasar a Hecho desde el detalle lo anota en el pie y en la 
   await page.click('.card[data-id="m1-07"]');
   await page.click('.seg button:has-text("Pendiente")');
   await page.waitForFunction(() => !/Terminada/.test(document.querySelector('#detail .footer-actions')?.textContent));
+  // Que Pendiente esté guardado antes de Hecho: el segundo cambio, con el etag de antes del primero, se rechazaba y la
+  // tarea no llegaba a Hecho (pasó en el CI de Windows).
+  for (const end = Date.now() + 10000; (await task('m1-07')).status !== 'todo' && Date.now() < end;) await page.waitForTimeout(100);
   await page.click('.seg button:has-text("Hecho")');
   await page.waitForFunction(() => /Terminada .* · Actualizada/.test(document.querySelector('#detail .footer-actions')?.textContent));
   assert.ok((await task('m1-07')).done_at);
