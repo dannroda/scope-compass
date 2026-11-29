@@ -1285,6 +1285,12 @@ msgstr "Quit Home"
 msgid "Reiniciar para usar la {0}"
 msgstr "Restart to use {0}"
 
+msgid "Buscar actualizaciones (al día: {0})"
+msgstr "Check for updates (up to date: {0})"
+
+msgid "Buscar actualizaciones"
+msgstr "Check for updates"
+
 msgid "Actualizar a la {0}{1}"
 msgstr "Update to {0}{1}"
 

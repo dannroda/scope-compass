@@ -99,6 +99,26 @@ test('checkUpgrade guarda la consulta un día; force la repite', async () => {
   const tomorrow = await checkUpgrade({ current: '8.0.0', env: env(), now: () => Date.now() + 25 * 3600 * 1000 });
   assert.equal(hits, 3, 'pasado un día se vuelve a pedir');
   assert.equal(tomorrow.latest, '9.0.0');
+  // El Inicio al arrancar acepta una consulta de hasta una hora: una release recién salida no espera al día siguiente.
+  await checkUpgrade({ current: '8.0.0', env: env(), maxAge: 3600 * 1000, now: () => Date.now() + 25.5 * 3600 * 1000 });
+  assert.equal(hits, 3, 'de la caché, con menos de una hora');
+  await checkUpgrade({ current: '8.0.0', env: env(), maxAge: 3600 * 1000, now: () => Date.now() + 27 * 3600 * 1000 }); // la última consulta quedó a las +25 h
+  assert.equal(hits, 4, 'con más de una hora se vuelve a pedir');
+});
+
+test('bandeja del Inicio: Buscar actualizaciones sin una nueva, Actualizar a la … con una, Reiniciar con la instalada', async () => {
+  const { upgradeItems } = await import('../src/cli.js');
+  const calls = [];
+  const act = (fn) => async () => { await fn(); calls.push('refresh'); };
+  const app = (upgrade) => ({ upgrade: { enabled: true, state: null, installed: null, check: async (o) => calls.push(o), install: async () => {}, ...upgrade } });
+  const label = (u) => upgradeItems({ app: app(u), warn() {}, restart() {}, act }).map((i) => i.label);
+  assert.deepEqual(label({}), ['Buscar actualizaciones'], 'antes de la primera consulta');
+  assert.deepEqual(label({ state: { current: '0.1.2', available: false } }), ['Buscar actualizaciones (al día: 0.1.2)']);
+  assert.deepEqual(label({ state: { current: '0.1.1', latest: '0.1.2', available: true, release: { prerelease: true } } }), ['Actualizar a la 0.1.2 (beta)']);
+  assert.deepEqual(label({ installed: '0.1.2' }), ['Reiniciar para usar la 0.1.2']);
+  assert.deepEqual(label({ enabled: false }), [], 'desde npm o el repo no hay nada que buscar');
+  await upgradeItems({ app: app({}), warn() {}, restart() {}, act })[0].onClick();
+  assert.deepEqual(calls, [{ force: true }, 'refresh'], 'consulta GitHub sin la caché y redibuja el menú');
 });
 
 test('installUpgrade reemplaza el ejecutable si coincide con SHA256SUMS; si no, no toca nada', async () => {

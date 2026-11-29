@@ -673,7 +673,7 @@ Se desarrolla en Linux y para Linux, pero Scope Compass tiene que funcionar en W
   - **Canales (2026-11-18, Dann: «si hago pre-release es porque es para testear, serían como un canal beta»):** `stable` por defecto, `beta` elegido a mano y guardado (`scompass upgrade --channel beta` en `settings.json`; `scope_compass/update_channel` en el addon). En beta llega la versión más alta, estable o no. Se descartó deducir el canal de la versión que corre (la primera regla): la 0.1.0 es pre-release por ser la primera y habría dejado a todos en beta, y un tester que pasa a una estable salía del canal sin enterarse.
   - Sin `SHA256SUMS` o si el hash no coincide, no se instala.
   - En Windows el `.exe` que corre se renombra a `.old` (se puede renombrar, no pisar ni borrar), como hace `install.ps1`; en Linux y macOS, un rename sobre el archivo. Lo que ya corre sigue con la versión anterior hasta reiniciarse: el Inicio se reinicia desde la bandeja o la web.
-  - La consulta a GitHub se guarda un día; solo el binario la hace (npm y el repo se actualizan con npm o git, y los tests no salen a internet).
+  - La consulta a GitHub se guarda un día (al arrancar, el Inicio acepta una de hasta una hora, y la bandeja tiene Buscar actualizaciones, que no la usa; 2026-11-28, Dann: la v0.1.2 no avisaba porque el Inicio había consultado un rato antes); solo el binario la hace (npm y el repo se actualizan con npm o git, y los tests no salen a internet).
 - **Descartado:**
   - Un actualizador aparte (un segundo ejecutable o un script): otro archivo que bajar y mantener, cuando el binario ya puede reemplazarse a sí mismo.
   - Actualizar en segundo plano sin preguntar: cambiaría el programa con hubs abiertos del dock, y la persona no sabría qué versión corre.

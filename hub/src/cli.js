@@ -436,9 +436,11 @@ export async function run(argv, { cwd = process.cwd(), out = process.stdout, err
         warn(T`sin ícono en la bandeja: ${e.message}`);
       }
     }
-    // ¿Hay un binario más nuevo? (§39, D62): al arrancar y una vez por día; la web y la bandeja lo avisan.
-    const checkUpgradeNow = () => app.upgrade.check().then(() => tray?.refresh(), () => {});
-    checkUpgradeNow();
+    // ¿Hay un binario más nuevo? (§39, D62): al arrancar, si la consulta guardada tiene más de una hora (con un día
+    // entero, una release recién salida no se veía hasta el día siguiente), y después una vez por día; la web y la
+    // bandeja lo avisan, y la bandeja tiene Buscar actualizaciones.
+    const checkUpgradeNow = (opts) => app.upgrade.check(opts).then(() => tray?.refresh(), () => {});
+    checkUpgradeNow({ maxAge: 60 * 60 * 1000 });
     const upgradeTimer = setInterval(checkUpgradeNow, 24 * 60 * 60 * 1000).unref();
     app.events.on('event', (e) => { if (e.type === 'upgrade') tray?.refresh(); });
     if (signal) signal.addEventListener('abort', () => ac.abort(), { once: true });
@@ -1872,16 +1874,18 @@ function homeTrayItems({ app, url, openUrl, warn, close, restart, lan, toggleLan
     // Con --lan, el label dice dónde abrirlo desde el teléfono (lanzado desde el menú no hay terminal que lo muestre).
     { label: lan ? T`Desactivar acceso en la red (${lan.join(' ') || T('sin dirección')})` : T('Activar acceso en la red (teléfono)'), onClick: toggleLan },
     // Un binario más nuevo (§39, D62): se baja, reemplaza al que corre y el Inicio se reinicia con él.
-    ...upgradeItems({ app, warn, restart }),
+    ...upgradeItems({ app, warn, restart, act }),
     { label: T('Reiniciar Inicio'), onClick: restart },
     { label: T('Cerrar Inicio'), onClick: close }
   ];
 }
 
-function upgradeItems({ app, warn, restart }) {
-  const { state, installed } = app.upgrade;
+export function upgradeItems({ app, warn, restart, act }) {
+  const { state, installed, enabled } = app.upgrade;
   if (installed) return [{ label: T`Reiniciar para usar la ${installed}`, onClick: restart }];
-  if (!state?.available) return [];
+  // Sin una más nueva, consultar GitHub ahora (sin la consulta guardada); el label dice cómo dio la última. Solo el
+  // binario se actualiza (desde npm o el repo no hay nada que buscar).
+  if (!state?.available) return enabled ? [{ label: state ? T`Buscar actualizaciones (al día: ${state.current})` : T('Buscar actualizaciones'), onClick: act(() => app.upgrade.check({ force: true })) }] : [];
   return [{ label: T`Actualizar a la ${state.latest}${state.release?.prerelease ? ' (beta)' : ''}`, onClick: async () => {
     try { await app.upgrade.install(); restart(); } catch (e) { warn(T`bandeja: ${e.message}`); }
   } }];

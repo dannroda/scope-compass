@@ -19,7 +19,7 @@
 //   GET    /api/devices                      solo local: los dispositivos vinculados
 //   DELETE /api/devices/:id                  solo local: desvincular (cierra sus WebSocket)
 //   GET    /vincular                         la página del teléfono que canjea el código (#código en la dirección)
-//   GET    /api/upgrade[?force=1]            ¿hay un binario más nuevo? (§39, D62; la consulta a GitHub se guarda un día)
+//   GET    /api/upgrade[?force=1]            ¿hay un binario más nuevo? (§39, D62; la consulta a GitHub se guarda un día; force=1 la repite)
 //   POST   /api/upgrade                      solo local: lo baja y lo pone en lugar del que corre; el Inicio sigue con
 //                                            el anterior hasta reiniciarse (POST /api/restart)
 //   GET    /ws                               { type: 'changed', path, collection?, id? } | { type: 'hubs' } | { type: 'projects' } | { type: 'devices' } | { type: 'upgrade' }
@@ -202,11 +202,12 @@ export function createHomeServer({ validators, now = () => new Date(), pollMs = 
   // npm o el repo no hay nada que reemplazar, y los tests no salen a internet; ellos pasan enabled, check e install.
   const up = { enabled: IS_BINARY, check: checkUpgrade, install: installUpgrade, ...upgradeOptions };
   const upgrade = {
+    enabled: up.enabled,
     state: null,
     installed: null,
-    async check({ force = false } = {}) {
+    async check({ force = false, maxAge } = {}) {
       if (!up.enabled) return { current: VERSION, latest: null, available: false, release: null, binary: false, installed: null };
-      const state = await up.check({ force });
+      const state = await up.check({ force, ...(maxAge !== undefined && { maxAge }) });
       const changed = state.latest !== upgrade.state?.latest || state.available !== upgrade.state?.available;
       upgrade.state = state;
       if (changed) emit({ type: 'upgrade' });

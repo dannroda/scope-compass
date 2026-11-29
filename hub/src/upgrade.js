@@ -100,16 +100,17 @@ const cacheFile = () => join(projectsDataDir(), 'upgrade-check.json');
 
 /**
  * ¿Hay una versión más nueva? { current, latest, available, release, checked_at, binary }. latest es la versión de la
- * release elegida (o null), channel el canal que se usó. Guarda la respuesta un día en la carpeta de datos; force la
- * vuelve a pedir. pre: también las pre-releases, como el canal beta (por defecto, el canal elegido).
+ * release elegida (o null), channel el canal que se usó. Guarda la respuesta en la carpeta de datos y la usa mientras
+ * tenga menos de maxAge (un día por defecto; el Inicio al arrancar pide una hora); force la vuelve a pedir. pre: también
+ * las pre-releases, como el canal beta (por defecto, el canal elegido).
  */
-export async function checkUpgrade({ pre, force = false, current = VERSION, now = () => Date.now(), env = process.env, platform, arch } = {}) {
+export async function checkUpgrade({ pre, force = false, maxAge = CHECK_EVERY_MS, current = VERSION, now = () => Date.now(), env = process.env, platform, arch } = {}) {
   const file = cacheFile();
   const url = releasesUrl(env);
   let cached = null;
   try { cached = JSON.parse(readFileSync(file, 'utf8')); } catch { /* no hay o está roto */ }
   let list, checkedAt;
-  if (!force && cached?.url === url && Array.isArray(cached.list) && now() - Date.parse(cached.checked_at) < CHECK_EVERY_MS) {
+  if (!force && cached?.url === url && Array.isArray(cached.list) && now() - Date.parse(cached.checked_at) < maxAge) {
     list = cached.list;
     checkedAt = cached.checked_at;
   } else {
