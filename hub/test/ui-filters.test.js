@@ -191,7 +191,9 @@ test('detalle: prioridad, responsable y etiquetas se guardan en compass/ y la ta
   await waitTask('m1-05', (t) => JSON.stringify(t.tags) === '["docs","export"]');
   await page.waitForSelector('.card[data-id="m1-05"] .prio.high');
   await page.waitForSelector('.card[data-id="m1-05"] .who:has-text("@Ana")');
-  assert.deepEqual(await page.locator('.card[data-id="m1-05"] .tag').allTextContents(), ['docs', 'export']);
+  // Las etiquetas llegan a la tarjeta después que la prioridad y el responsable (pasó en el CI de Linux: el archivo ya las
+  // tenía y la tarjeta todavía no).
+  await page.waitForFunction(() => [...document.querySelectorAll('.card[data-id="m1-05"] .tag')].map((e) => e.textContent).join() === 'docs,export');
   // Las sugerencias salen de las etiquetas que ya existen.
   const suggested = await page.locator('#d-tags option').evaluateAll((els) => els.map((e) => e.value));
   assert.deepEqual(suggested, ['cli', 'core', 'store']);
