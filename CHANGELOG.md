@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-11-29
+
 ### Fixed
 
 - Home did not show a new release for up to a day: it reused the last check, even one made just before the release came out. Now it checks again when it starts if the last check is more than an hour old, and the tray has **Check for updates**, which checks right away.
