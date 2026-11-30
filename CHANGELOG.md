@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.1.5] - 2026-11-30
+
 ### Changed
 
 - The Godot addon stays out of exported games: it leaves out its icons and translation by itself, and every export whose preset does not exclude `addons/scope_compass/*` warns that the addon's scripts will go in as dead code (Godot compiles scripts before a plugin can skip them, so that filter is needed).
