@@ -56,7 +56,7 @@ Más capturas:
 
 ## Instalación
 
-Descargá la release más nueva de la [página de releases](https://github.com/dannroda/scope-compass/releases) (por ahora todas las releases son pre-releases, versiones para probar: los instaladores de abajo necesitan `SCOMPASS_CHANNEL=beta`, y `scompass upgrade`, el canal beta):
+Descargá la release más nueva de la [página de releases](https://github.com/dannroda/scope-compass/releases) (las pre-releases son versiones para probar, solo en el canal beta):
 
 | Archivo | Qué es |
 |---|---|

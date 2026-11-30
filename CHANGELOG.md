@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- On the stable channel with only pre-releases published, `scompass upgrade` said there were no releases for your platform. It now says there are only pre-releases, names the newest, and tells you how to get them (`scompass upgrade --channel beta`).
+
 ## [0.1.3] - 2026-11-29
 
 ### Fixed

@@ -99,7 +99,7 @@ async function get(url, what) {
 const cacheFile = () => join(projectsDataDir(), 'upgrade-check.json');
 
 /**
- * ¿Hay una versión más nueva? { current, latest, available, release, checked_at, binary }. latest es la versión de la
+ * ¿Hay una versión más nueva? { current, latest, beta, available, release, checked_at, binary }. latest es la versión de la
  * release elegida (o null), channel el canal que se usó. Guarda la respuesta en la carpeta de datos y la usa mientras
  * tenga menos de maxAge (un día por defecto; el Inicio al arrancar pide una hora); force la vuelve a pedir. pre: también
  * las pre-releases, como el canal beta (por defecto, el canal elegido).
@@ -127,7 +127,9 @@ export async function checkUpgrade({ pre, force = false, maxAge = CHECK_EVERY_MS
   }
   const channel = pre === true ? 'beta' : pre === false ? 'stable' : updateChannel();
   const release = pickRelease(list, { pre: channel === 'beta', platform, arch });
-  return { current, channel, latest: release?.version ?? null, available: !!release && compareVersions(release.version, current) > 0, release, checked_at: checkedAt, binary: IS_BINARY };
+  // En stable sin ninguna release: la pre-release más nueva, para decir que solo hay esas (y cómo recibirlas).
+  const beta = !release && channel === 'stable' ? pickRelease(list, { pre: true, platform, arch })?.version ?? null : null;
+  return { current, channel, latest: release?.version ?? null, beta, available: !!release && compareVersions(release.version, current) > 0, release, checked_at: checkedAt, binary: IS_BINARY };
 }
 
 /** El sha256 de `name` en un SHA256SUMS ("<hash>  <nombre>" por línea), o null. */

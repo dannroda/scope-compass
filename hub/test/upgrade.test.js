@@ -19,13 +19,13 @@ const V = loadValidators();
 const NAME = assetName('9.0.0');
 const BODY = Buffer.from('#!/bin/sh\necho scompass 9.0.0\n');
 const SHA = createHash('sha256').update(BODY).digest('hex');
-let server, base, dir, hits = 0, sums = `${SHA}  ${NAME}\n`;
+let server, base, dir, hits = 0, only = null, sums = `${SHA}  ${NAME}\n`;
 
 const release = (tag, { prerelease = false, draft = false, files = [] } = {}) => ({
   tag_name: tag, prerelease, draft, body: `notas de ${tag}`, html_url: `${base}/releases/${tag}`,
   assets: files.map((name) => ({ name, browser_download_url: `${base}/download/${tag}/${name}` }))
 });
-const LIST = () => [
+const LIST = () => only ?? [
   release('v9.1.0', { draft: true, files: [assetName('9.1.0'), 'SHA256SUMS'] }),
   release('v9.0.1-rc.1', { prerelease: true, files: [assetName('9.0.1-rc.1'), 'SHA256SUMS'] }),
   release('v9.0.0', { files: [NAME, 'SHA256SUMS'] }),
@@ -191,6 +191,20 @@ test('scompass upgrade --check y scompass upgrade', async () => {
   const up = await cli(['upgrade'], { SCOMPASS_UPGRADE_TARGET: target });
   assert.equal(up.code, 0, up.err);
   assert.deepEqual(readFileSync(target), BODY);
+
+  // Solo pre-releases: en stable lo dice y explica cómo recibirlas, en lugar de «no hay releases».
+  only = [release('v9.0.1-rc.1', { prerelease: true, files: [assetName('9.0.1-rc.1'), 'SHA256SUMS'] })];
+  try {
+    for (const argv of [['upgrade', '--check'], ['upgrade']]) {
+      const r = await cli(argv);
+      assert.equal(r.code, 0, r.err);
+      assert.match(r.out, /solo pre-releases \(la más nueva: 9\.0\.1-rc\.1\)[\s\S]*--channel beta/);
+    }
+    assert.equal((await checkUpgrade({ current: '8.0.0', env: env(), force: true, pre: true })).beta, null, 'en beta no hace falta');
+  } finally {
+    only = null;
+    await checkUpgrade({ env: env(), force: true }); // la caché vuelve a tener la lista entera
+  }
 });
 
 test('Inicio: GET /api/upgrade avisa y POST la instala; sin ser el binario, ni sale a GitHub', async () => {

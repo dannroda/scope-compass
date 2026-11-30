@@ -196,6 +196,12 @@ msgstr "{0} already exists"
 msgid "idioma inválido: {0} (es o en)"
 msgstr "invalid language: {0} (es or en)"
 
+msgid "todavía no hay releases estables, solo pre-releases (la más nueva: {0}); para recibirlas: scompass upgrade --channel beta"
+msgstr "there are no stable releases yet, only pre-releases (the newest: {0}); to get them: scompass upgrade --channel beta"
+
+msgid "no hay releases con un binario para esta plataforma"
+msgstr "there are no releases with a binary for this platform"
+
 msgid "Canal de actualizaciones: {0}"
 msgstr "Update channel: {0}"
 
@@ -205,9 +211,6 @@ msgstr "a newer one is out: {0}; scompass upgrade installs it"
 msgid "scompass {0} está al día en ese canal"
 msgstr "scompass {0} is up to date on that channel"
 
-msgid "scompass {0} · no hay releases con un binario para esta plataforma"
-msgstr "scompass {0} · there are no releases with a binary for this platform"
-
 msgid "scompass {0} · hay una más nueva: {1} ({2}); se instala con scompass upgrade"
 msgstr "scompass {0} · a newer one is out: {1} ({2}); scompass upgrade installs it"
 
@@ -216,9 +219,6 @@ msgstr "scompass {0} · up to date (the newest: {1})"
 
 msgid "scompass {0} ya está al día (la más nueva: {1})"
 msgstr "scompass {0} is already up to date (the newest: {1})"
-
-msgid "no hay releases con un binario para esta plataforma"
-msgstr "there are no releases with a binary for this platform"
 
 msgid "hay una versión nueva ({0}), pero este scompass no es el binario: se actualiza con npm (npm install -g scope-compass) o con git pull en el repo"
 msgstr "there is a new version ({0}), but this scompass is not the binary: update it with npm (npm install -g scope-compass) or with git pull in the repo"

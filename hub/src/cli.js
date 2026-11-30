@@ -536,17 +536,19 @@ export async function run(argv, { cwd = process.cwd(), out = process.stdout, err
       const s = await checkUpgrade({ pre: o.pre ? true : undefined, force: true, env });
       const rel = s.release;
       const latest = rel ? `${rel.version}${rel.prerelease ? ' (beta)' : ''}` : '';
+      const none = s.beta ? T`todavía no hay releases estables, solo pre-releases (la más nueva: ${s.beta}); para recibirlas: scompass upgrade --channel beta`
+        : T('no hay releases con un binario para esta plataforma');
       // Elegir el canal no instala nada: dice cuál quedó y si en él hay una versión más nueva.
       if (o.channel !== undefined) {
         return done(s, T`Canal de actualizaciones: ${s.channel}` + '\n' + (s.available ? T`hay una más nueva: ${latest}; se instala con scompass upgrade` : T`scompass ${s.current} está al día en ese canal`));
       }
       if (o.check) {
-        done(s, !rel ? T`scompass ${s.current} · no hay releases con un binario para esta plataforma`
+        done(s, !rel ? `scompass ${s.current} · ${none}`
           : s.available ? T`scompass ${s.current} · hay una más nueva: ${latest} (${rel.html_url ?? rel.binary_url}); se instala con scompass upgrade`
           : T`scompass ${s.current} · al día (la más nueva: ${latest})`);
         return s.available ? 1 : 0;
       }
-      if (!s.available) return done(s, rel ? T`scompass ${s.current} ya está al día (la más nueva: ${latest})` : T('no hay releases con un binario para esta plataforma'));
+      if (!s.available) return done(s, rel ? T`scompass ${s.current} ya está al día (la más nueva: ${latest})` : none);
       // SCOMPASS_UPGRADE_TARGET: otro archivo a reemplazar, como si fuera el binario (los tests).
       const target = env.SCOMPASS_UPGRADE_TARGET;
       if (!IS_BINARY && !target) throw new StoreError('not_binary', T`hay una versión nueva (${latest}), pero este scompass no es el binario: se actualiza con npm (npm install -g scope-compass) o con git pull en el repo`);
