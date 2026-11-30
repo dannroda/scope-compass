@@ -4,7 +4,7 @@
 
 Un organizador de proyectos de videojuegos que guarda los datos en git. Las tareas, los hitos, las listas y los playtests son archivos JSON que se leen, se editan y se versionan solo con git y un editor de texto. Una app local (la CLI `scompass` y un hub con UI web) y un dock para el editor de Godot los hacen cómodos de usar, pero nunca son el único lugar donde viven los datos.
 
-Todo corre en tu equipo: sin cuentas, sin nube, sin telemetría. Lo único que habla con un servicio en línea es el chat, que es opcional y corre el Claude Code instalado en tu equipo con tu propia cuenta.
+Todo corre en tu equipo: sin cuentas, sin nube, sin telemetría. Lo único que habla con un servicio en línea es el chat, que es opcional y corre el Claude Code (o el Antigravity CLI) instalado en tu equipo con tu propia cuenta.
 
 > **Idioma:** la interfaz (la web, el Inicio, el dock de Godot, la CLI y el MCP) está en castellano y en inglés. La documentación de `docs/` está en castellano.
 
@@ -21,7 +21,7 @@ Todo corre en tu equipo: sin cuentas, sin nube, sin telemetría. Lo único que h
 - **Playtests.** Las sesiones de playtest ordenan tareas para probarlas y guardan si cada una anduvo o falló, con una nota.
 - **Decisiones de los agentes.** Cuando un agente de IA trabaja una tarea, registra lo que decidió solo y las preguntas que necesita que contestes. Se revisan desde el tablero o desde el Inicio.
 - **Inicio.** Una página con todos los proyectos del equipo: lo vencido o de hoy, la semana que viene, captura rápida, listas con fecha límite y repetición, y plantillas para empezar un proyecto de juego, personal, vacío o de sala limpia. Sirve el tablero de cada proyecto en un solo puerto, con un ícono en la bandeja.
-- **Servidor MCP para Claude Code.** `scompass mcp` ofrece la CLI como herramientas tipadas (listar, ver, crear y mover tareas, tildar pasos, registrar decisiones, buscar en los documentos…), así un agente trabaja el tablero sin comandos de shell. La web además puede abrir un chat con el Claude Code instalado en tu equipo, con tu cuenta.
+- **Servidor MCP para agentes de IA.** `scompass mcp` ofrece la CLI como herramientas tipadas (listar, ver, crear y mover tareas, tildar pasos, registrar decisiones, buscar en los documentos…), así un agente trabaja el tablero sin comandos de shell y commitea sus cambios en el repo del tablero. `scompass mcp install` lo registra en Claude Code y en Antigravity, y `scompass mcp config` imprime el bloque para cualquier otro cliente MCP. La web además puede abrir un chat con el Claude Code o el Antigravity CLI instalado en tu equipo, con tu cuenta.
 - **Inglés y castellano.** La CLI, la web, el Inicio, el MCP y el dock siguen el idioma del sistema, del navegador o del editor de Godot; `scompass lang es|en` o el selector de Ajustes eligen uno. Los tableros nuevos (su guía para agentes, el export y la plantilla) salen en el idioma en que se crean.
 - **Dock de Godot.** El dock "Tablero" del editor de Godot 4.8 muestra las tareas, abre los scripts y las escenas que cita una tarea y puede levantar el hub. Lee el tablero por su cuenta; para editar necesita el hub.
 - **El teléfono en la red de casa.** Con `--lan`, el tablero y el Inicio se abren desde el teléfono en una red de confianza. Si vinculás el teléfono con un QR desde el Inicio, también usa el chat: Claude Code sigue corriendo en tu equipo, con sus perfiles y tu cuenta.
@@ -56,7 +56,7 @@ Más capturas:
 
 ## Instalación
 
-Descargá la release más nueva de la [página de releases](https://github.com/dannroda/scope-compass/releases) (la 0.1.0 es una pre-release; después, las pre-releases son versiones beta para probar):
+Descargá la release más nueva de la [página de releases](https://github.com/dannroda/scope-compass/releases) (por ahora todas las releases son pre-releases, versiones para probar: los instaladores de abajo necesitan `SCOMPASS_CHANNEL=beta`, y `scompass upgrade`, el canal beta):
 
 | Archivo | Qué es |
 |---|---|

@@ -4,7 +4,7 @@
 
 A project organizer for video games that keeps its data in git. Tasks, milestones, lists and playtests are plain JSON files you can read, edit and version with nothing but git and a text editor. A local app (the `scompass` CLI, a hub with a web UI) and a dock for the Godot editor make them comfortable to use, but they are never the only place the data lives.
 
-Everything runs on your machine: no accounts, no cloud, no telemetry. The only part that talks to an online service is the optional chat, which runs the Claude Code installed on your machine with your own account.
+Everything runs on your machine: no accounts, no cloud, no telemetry. The only part that talks to an online service is the optional chat, which runs the Claude Code (or Antigravity CLI) installed on your machine with your own account.
 
 > **Language:** the interface (web UI, Home, Godot dock, CLI and MCP) is in English and Spanish. The documentation in `docs/` is in Spanish.
 
@@ -21,7 +21,7 @@ Everything runs on your machine: no accounts, no cloud, no telemetry. The only p
 - **Playtests.** Playtest sessions put tasks in test order and record whether each one passed or failed, with a note.
 - **Agent decisions.** When an AI agent works on a task, it records the choices it made on its own and the questions it needs you to answer. You review them from the board or from the Home page.
 - **Home.** One page for every project on the machine: what is overdue or due today, the coming week, quick capture, lists with due dates and repetition, and templates to start a game, personal, empty or clean-room project. It serves every project's board on a single port, with a tray icon.
-- **MCP server for Claude Code.** `scompass mcp` exposes the CLI as typed tools (list, show, add and move tasks, check steps, record decisions, search documents…), so an agent works on the board without shell commands. The web UI can also run a chat with the Claude Code installed on your machine, using your own account.
+- **MCP server for AI agents.** `scompass mcp` exposes the CLI as typed tools (list, show, add and move tasks, check steps, record decisions, search documents…), so an agent works on the board without shell commands and commits its changes to the board's repo. `scompass mcp install` registers it in Claude Code and Antigravity, and `scompass mcp config` prints the snippet for any other MCP client. The web UI can also run a chat with the Claude Code or Antigravity CLI installed on your machine, using your own account.
 - **Godot dock.** The Board dock inside the Godot 4.8 editor shows the tasks, opens the scripts and scenes a task points to, and can start the hub. It reads the board on its own; editing needs the hub.
 - **Phone on your home network.** With `--lan`, the board and Home open from your phone on a trusted network. Link the phone with a QR code from Home and it can use the chat too: Claude Code still runs on your computer, with its profiles and your account.
 - **English and Spanish.** The CLI, the web, Home, the MCP and the dock follow your system, browser or Godot editor language; `scompass lang en|es` or the language selector in Settings picks one. New boards (their agent guide, export and template) come in the language you create them in.
@@ -56,7 +56,7 @@ More screenshots:
 
 ## Install
 
-Download the newest release from the [releases page](https://github.com/dannroda/scope-compass/releases) (0.1.0 is a pre-release; after it, pre-releases are beta versions for testing):
+Download the newest release from the [releases page](https://github.com/dannroda/scope-compass/releases) (so far every release is a pre-release, a version for testing: the installers below need `SCOMPASS_CHANNEL=beta`, and `scompass upgrade` the beta channel):
 
 | File | What |
 |---|---|
