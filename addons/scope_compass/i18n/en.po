@@ -418,6 +418,9 @@ msgstr "Mentions the script you're editing. Go to the task"
 msgid "Cita la escena que estás editando. Ir a la tarea"
 msgstr "Mentions the scene you're editing. Go to the task"
 
+msgid "Scope Compass: los scripts del addon van a entrar al export como código muerto. Para dejarlos afuera, agregá %s en Recursos › Filtros para excluir del preset \"%s\"."
+msgstr "Scope Compass: the addon's scripts will go into the export as dead code. To leave them out, add %s to Resources › Filters to exclude files/folders in the \"%s\" preset."
+
 msgid "no responde"
 msgstr "not responding"
 

@@ -63,6 +63,8 @@ Para actualizar, instalá el `.tgz` nuevo con el mismo comando. Para quitarlo: `
 
 El dock busca scompass en la ruta de Editor Settings › `scope_compass/scompass_path`, en `../scope-compass` al lado del proyecto, en la instalación anotada y en el PATH, en ese orden. Si no lo encuentra, abrí el binario una vez o indicá su ruta en esa opción.
 
+El addon es solo del editor y no tiene que ir en el juego exportado. Él mismo saca del export sus íconos y su traducción, pero no sus scripts: Godot los compila antes de que un plugin pueda saltearlos. Para dejarlos afuera, agregá `addons/scope_compass/*` en Exportar › Recursos › Filtros para excluir de cada preset; si falta, cada export lo avisa en la salida.
+
 ## 3. Primer uso en un proyecto
 
 - Proyecto sin tablero: en el dock, **Crear compass/** con la plantilla Juego, Personal o Vacío (o `scompass init --template juego` en la raíz del proyecto).

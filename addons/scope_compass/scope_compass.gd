@@ -4,6 +4,7 @@ extends EditorPlugin
 
 const DockView := preload("dock_view.gd")
 const GameShot := preload("game_shot.gd")
+const ExportFilter := preload("export_filter.gd")
 const I18n := preload("i18n.gd")
 const SCOMPASS_SETTING := "scope_compass/scompass_path"
 const KEEP_SETTING := "scope_compass/keep_hub_running"
@@ -16,6 +17,8 @@ var _dock: EditorDock
 var _view: DockView
 ## Pide capturas al juego que corre desde el editor (21.4).
 var _shots: GameShot
+## Saca el addon de los exports del juego.
+var _export_filter: ExportFilter
 
 
 func _enter_tree() -> void:
@@ -67,6 +70,8 @@ func _enter_tree() -> void:
 			EditorInterface.edit_resource(load(res))
 		return true
 	# Capturas para los bugs (21.4): el juego por el depurador; el editor, su pantalla principal (2D, 3D, Script…).
+	_export_filter = ExportFilter.new()
+	add_export_plugin(_export_filter)
 	_shots = GameShot.new()
 	add_debugger_plugin(_shots)
 	_view.game_running = func() -> bool: return _shots.running()
@@ -124,6 +129,9 @@ func _on_scene_changed(root: Node) -> void:
 
 func _exit_tree() -> void:
 	EditorInterface.get_script_editor().editor_script_changed.disconnect(_on_script_changed)
+	if _export_filter:
+		remove_export_plugin(_export_filter)
+		_export_filter = null
 	if _shots:
 		remove_debugger_plugin(_shots)
 		_shots = null
